@@ -21,6 +21,14 @@ target_include_directories(adr_core PUBLIC
 )
 target_compile_features(adr_core PUBLIC cxx_std_20)
 
+# Доменный репозиторий: контракт + реализация в памяти. Зависит от домена,
+# но сам внешних зависимостей не имеет (SQLite будет отдельной целью позже).
+add_library(adr_repo STATIC
+    src/repo/in_memory_task_repository.cpp
+)
+target_link_libraries(adr_repo PUBLIC adr_core)
+target_compile_features(adr_repo PUBLIC cxx_std_20)
+
 add_executable(adr
     src/main.cpp
 )
@@ -33,4 +41,11 @@ if(BUILD_TESTING)
     target_link_libraries(adr_tests PRIVATE adr_core)
     target_compile_features(adr_tests PRIVATE cxx_std_20)
     add_test(NAME adr_task_test COMMAND adr_tests)
+
+    add_executable(adr_repo_tests
+        tests/in_memory_repository_test.cpp
+    )
+    target_link_libraries(adr_repo_tests PRIVATE adr_repo)
+    target_compile_features(adr_repo_tests PRIVATE cxx_std_20)
+    add_test(NAME adr_repository_test COMMAND adr_repo_tests)
 endif()
