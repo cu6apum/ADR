@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <utility>
 
 namespace adr::repo::testing {
 
@@ -84,6 +85,9 @@ inline Task reach_status(std::string id, TaskStatus target)
 template <class Repo>
 int run_repository_contract(Repo& repo)
 {
+    // Считываем текущее накопленное значение, чтобы возвращать число
+    // неудач именно этого запуска, а не суммарное по глобальному счётчику.
+    const int failures_before = g_failures;
     // 1. Сохранение и получение с полным совпадением всех полей.
     {
         Task t("T-1", "Fix the leaking valve",
@@ -169,7 +173,26 @@ int run_repository_contract(Repo& repo)
         }
     }
 
-    return g_failures;
+    // Copy isolation: объект, возвращённый get(), — это копия. Его изменение
+    // не должно менять состояние репозитория. Защищает и InMemory, и будущий
+    // SQLite-адаптер.
+    {
+        repo.save(Task("T-5", "Copy isolation",
+                       at_us(5'000'000), at_us(5'000'000)));
+        auto probe = repo.get("T-5");
+        REPO_CHECK(probe.has_value());
+        if (probe) {
+            probe->transitionTo(TaskStatus::InProgress);
+        }
+        auto again = repo.get("T-5");
+        REPO_CHECK(again.has_value());
+        if (again) {
+            REPO_CHECK(again->status() == TaskStatus::Pending);
+            REPO_CHECK(again->modifiedAt() == at_us(5'000'000));
+        }
+    }
+
+    return g_failures - failures_before;
 }
 
 } // namespace adr::repo::testing

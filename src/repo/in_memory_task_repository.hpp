@@ -2,6 +2,7 @@
 
 #include "repo/task_repository.hpp"
 
+#include <optional>
 #include <string>
 #include <unordered_map>
 
