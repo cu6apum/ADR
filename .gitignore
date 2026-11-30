@@ -1,0 +1,17 @@
+# Build output
+/build/
+/out/
+/cmake-build-*/
+/.cache/
+
+# IDE / editor
+/.idea/
+/.vscode/
+.DS_Store
+*.swp
+*~
+
+# Local runtime data (do not commit)
+*.sqlite
+*.sqlite3
+*.db

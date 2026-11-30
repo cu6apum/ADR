@@ -12,16 +12,25 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
 
+# Доменное ядро без I/O и внешних зависимостей.
+add_library(adr_core STATIC
+    src/core/task.cpp
+)
+target_include_directories(adr_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_compile_features(adr_core PUBLIC cxx_std_20)
+
 add_executable(adr
     src/main.cpp
 )
-
-target_compile_features(adr PRIVATE cxx_std_20)
+target_link_libraries(adr PRIVATE adr_core)
 
 if(BUILD_TESTING)
     add_executable(adr_tests
-        tests/smoke_test.cpp
+        tests/task_test.cpp
     )
+    target_link_libraries(adr_tests PRIVATE adr_core)
     target_compile_features(adr_tests PRIVATE cxx_std_20)
-    add_test(NAME adr_smoke_test COMMAND adr_tests)
+    add_test(NAME adr_task_test COMMAND adr_tests)
 endif()
