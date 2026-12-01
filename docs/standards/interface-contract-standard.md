@@ -41,9 +41,9 @@ This standard applies to all declared component boundaries and interfaces, inclu
 - external provider and tool adapters;
 - plugin interfaces introduced in future versions.
 
-An interface is considered public when it is intentionally exposed across a declared component boundary and other components are authorized to depend on it under the governance rules defined in §10.1.
+A public interface is an externally exposed interface classified as Tier 3 under §9. It is intentionally exposed beyond its owning component for use by authorized external components or integrations.
 
-An interface that has a documented contract under §9 — a Tier 2 internal component interface or a Tier 3 externally exposed interface — is a supported interface. Governance in §5, §7, and §8 applies to all supported interfaces; the full specification depth in §3 applies only to externally exposed (Tier 3) interfaces.
+An interface classified under §9 as a Tier 2 internal component interface or a Tier 3 externally exposed interface, and having a documented contract under §3, is a supported interface. Governance in §5, §7, and §8 applies to all supported interfaces; the full specification depth in §3 applies only to externally exposed (Tier 3) interfaces.
 
 The distinction between public interfaces and private implementation details is determined by architectural component boundaries and declared dependencies, not merely by file names, directory structure, C++ access specifiers, or namespace names.
 
@@ -290,7 +290,7 @@ Exceptions require explicit documented approval.
 
 ### 10.1. Authority
 
-The Project Owner is the ultimate authority for approving public interface contracts, exceptions to this standard, and the classification of code as exploratory prototype or production implementation.
+The Project Owner is the ultimate authority for approving supported interface contracts (Tier 2 and Tier 3), exceptions to this standard, and the classification of code as exploratory prototype or production implementation.
 
 The Project Owner is the human owner of ADR who holds final responsibility for project direction, architectural approval, and acceptance of significant changes. This role cannot be delegated to an automated agent.
 
