@@ -53,7 +53,7 @@ Examples:
 
 - A function in an anonymous namespace within a `.cpp` file is a private implementation detail.
 - A header used exclusively within one component may contain private implementation declarations.
-- A function or type exposed through a declared public header or protocol is a public interface when other components are authorized to depend on it.
+- A function or type exposed through a header or protocol explicitly designated for external use is a public interface when other components or integrations outside its owning component are authorized to depend on it.
 - A component that depends on an undeclared internal symbol of another component creates an architectural boundary violation. Such accidental dependency does not automatically establish a supported public contract.
 
 Every cross-component dependency MUST either be covered by an approved contract or be explicitly identified as an architectural violation.
