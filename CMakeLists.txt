@@ -29,6 +29,17 @@ add_library(adr_repo STATIC
 target_link_libraries(adr_repo PUBLIC adr_core)
 target_compile_features(adr_repo PUBLIC cxx_std_20)
 
+# SQLite-адаптер репозитория. Отдельная цель: домен и InMemory-репозиторий
+# остаются без зависимости от SQLite. Связь с SQLite приватна — публичный
+# интерфейс адаптера (PImpl) не зависит от заголовков SQLite.
+find_package(SQLite3 REQUIRED)
+add_library(adr_sqlite_repo STATIC
+    src/repo/sqlite_task_repository.cpp
+)
+target_link_libraries(adr_sqlite_repo PUBLIC adr_core
+    PRIVATE SQLite::SQLite3)
+target_compile_features(adr_sqlite_repo PUBLIC cxx_std_20)
+
 add_executable(adr
     src/main.cpp
 )
@@ -48,4 +59,12 @@ if(BUILD_TESTING)
     target_link_libraries(adr_repo_tests PRIVATE adr_repo)
     target_compile_features(adr_repo_tests PRIVATE cxx_std_20)
     add_test(NAME adr_repository_test COMMAND adr_repo_tests)
+
+    add_executable(adr_sqlite_repo_tests
+        tests/sqlite_repository_test.cpp
+    )
+    target_link_libraries(adr_sqlite_repo_tests PRIVATE adr_sqlite_repo
+        SQLite::SQLite3)
+    target_compile_features(adr_sqlite_repo_tests PRIVATE cxx_std_20)
+    add_test(NAME adr_sqlite_repo_test COMMAND adr_sqlite_repo_tests)
 endif()
