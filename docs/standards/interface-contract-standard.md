@@ -2,7 +2,7 @@
 
 **Document ID:** ADR-STD-001  
 **Version:** 1.0  
-**Status:** Proposed  
+**Status:** Approved
 **Scope:** All ADR components and integrations
 
 ## 1. Purpose
