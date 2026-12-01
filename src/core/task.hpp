@@ -95,6 +95,17 @@ public:
          TimePoint createdAt,
          TimePoint modifiedAt);
 
+    // Фабрика восстановления произвольного сохранённого состояния (например,
+    // из репозитория). Проверяет непустые id/description, известный статус и
+    // modifiedAt >= createdAt. Восстанавливает все поля точно, не проходя через
+    // жизненный цикл: не вызывает transitionTo и не корректирует метки. Это
+    // фабрика состояния, а не обход доменных правил.
+    [[nodiscard]] static Task reconstitute(std::string id,
+                                           std::string description,
+                                           TaskStatus status,
+                                           TimePoint createdAt,
+                                           TimePoint modifiedAt);
+
     // Переход в другое состояние.
     //   - в то же состояние: no-op, возвращает true (инвариант п.3);
     //   - из терминального состояния: отклоняется, возвращает false;

@@ -224,6 +224,88 @@ int main()
         check(adr::core::statusFromString("nonsense").has_value() == false);
     }
 
+    // ---- reconstitute(): restore all six statuses exactly ---------------
+    // reconstitute sets the status directly, bypassing the lifecycle, so it
+    // can restore any status including terminal ones. Timestamps are restored
+    // exactly (created != modified here to prove no conflation).
+    {
+        const std::array<TaskStatus, 6> statuses = {
+            TaskStatus::Pending,     TaskStatus::InProgress,
+            TaskStatus::Blocked,     TaskStatus::Completed,
+            TaskStatus::Failed,      TaskStatus::Cancelled};
+        for (TaskStatus s : statuses) {
+            const TimePoint created = at(1000);
+            const TimePoint modified = at(2000);
+            Task t =
+                Task::reconstitute("R", "desc", s, created, modified);
+            check(t.id() == "R");
+            check(t.description() == "desc");
+            check(t.status() == s);
+            check(t.statusText() == std::string{adr::core::statusName(s)});
+            check(t.createdAt() == created);
+            check(t.modifiedAt() == modified);
+            check(t.modifiedAt() >= t.createdAt());
+        }
+    }
+
+    // ---- reconstitute(): not a lifecycle transition ---------------------
+    // Pending -> Blocked is forbidden via transitionTo, but reconstitute must
+    // restore Blocked directly. Proves this is a state factory, not a move.
+    {
+        Task t = Task::reconstitute(
+            "R", "desc", TaskStatus::Blocked, at(1), at(1));
+        check(t.status() == TaskStatus::Blocked);
+        check(!t.isTerminal());
+    }
+
+    // ---- reconstitute(): does not correct or regenerate timestamps ------
+    // Unlike transitionTo, reconstitute must not bump modifiedAt to now().
+    // A far-past modifiedAt must survive unchanged (deterministic check).
+    {
+        const TimePoint created = at(1000);
+        const TimePoint modified = at(2000);
+        Task t = Task::reconstitute(
+            "K", "desc", TaskStatus::Completed, created, modified);
+        check(t.status() == TaskStatus::Completed);
+        check(t.isTerminal());
+        check(t.createdAt() == created);
+        check(t.modifiedAt() == at(2000));
+        // Re-reading must not mutate the object.
+        check(t.modifiedAt() == at(2000));
+        check(t.createdAt() == created);
+    }
+
+    // ---- reconstitute(): reject blank/empty id and description ----------
+    {
+        throwsInvalidArgument(file, __LINE__, [&] {
+            (void)Task::reconstitute("", "desc", TaskStatus::Pending, at(1), at(1));
+        });
+        throwsInvalidArgument(file, __LINE__, [&] {
+            (void)Task::reconstitute("   ", "desc", TaskStatus::Pending, at(1), at(1));
+        });
+        throwsInvalidArgument(file, __LINE__, [&] {
+            (void)Task::reconstitute("R", "", TaskStatus::Pending, at(1), at(1));
+        });
+        throwsInvalidArgument(file, __LINE__, [&] {
+            (void)Task::reconstitute("R", " \n\t ", TaskStatus::Pending, at(1), at(1));
+        });
+    }
+
+    // ---- reconstitute(): reject unknown TaskStatus ----------------------
+    {
+        const TaskStatus bogus = static_cast<TaskStatus>(99);
+        throwsInvalidArgument(file, __LINE__, [&] {
+            (void)Task::reconstitute("R", "desc", bogus, at(1), at(1));
+        });
+    }
+
+    // ---- reconstitute(): reject modifiedAt < createdAt ------------------
+    {
+        throwsInvalidArgument(file, __LINE__, [&] {
+            (void)Task::reconstitute("R", "desc", TaskStatus::Pending, at(100), at(50));
+        });
+    }
+
     std::cout << "\n" << (g_checks - g_failures) << "/" << g_checks
               << " checks passed\n";
     if (g_failures > 0) {

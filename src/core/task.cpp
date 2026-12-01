@@ -58,6 +58,25 @@ Task::Task(std::string id,
     status_ = TaskStatus::Pending;
 }
 
+Task Task::reconstitute(std::string id,
+                        std::string description,
+                        TaskStatus status,
+                        TimePoint createdAt,
+                        TimePoint modifiedAt)
+{
+    // Статус должен быть известным: statusName возвращает "Unknown" для
+    // произвольного значения enum (например, static_cast<TaskStatus>(99)).
+    if (statusName(status) == "Unknown") {
+        throw std::invalid_argument("unknown TaskStatus");
+    }
+    // Конструктор проверяет непустые id/description и modifiedAt >= createdAt.
+    Task t(std::move(id), std::move(description), createdAt, modifiedAt);
+    // Восстанавливаем сохранённый статус напрямую — это фабрика состояния,
+    // а не переход по жизненному циклу.
+    t.status_ = status;
+    return t;
+}
+
 bool Task::transitionTo(TaskStatus next)
 {
     // Переход в то же состояние — законный no-op (инвариант).
