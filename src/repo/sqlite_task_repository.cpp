@@ -560,6 +560,41 @@ private:
             throw StorageError(std::string("invalid stored task: ") + e.what());
         }
     }
+
+    // Removes a task by id. Returns true only if a row with that id actually
+    // existed and was deleted; false if no row matched. A missing row is not an
+    // error, so repeated removal is safely idempotent. sqlite3_changes() counts
+    // rows the preceding DELETE affected; on this single-connection,
+    // single-threaded design that is a reliable count of deleted rows. SQLite
+    // failures are mapped to StorageError and the statement is finalized
+    // (RAII guard) on every path.
+    bool remove(const std::string& id)
+    {
+        constexpr const char* kDeleteSql = "DELETE FROM tasks WHERE id = ?";
+
+        sqlite3_stmt* stmt = nullptr;
+        const int prc = sqlite3_prepare_v2(
+            conn.get(), kDeleteSql, -1, &stmt, nullptr);
+        if (prc != SQLITE_OK) {
+            // Message BEFORE finalize: sqlite3_finalize changes error state.
+            const std::string err = lastError(conn.get());
+            if (stmt != nullptr) { sqlite3_finalize(stmt); }
+            throw StorageError("cannot prepare remove: " + err);
+        }
+        std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> guard{
+            stmt, sqlite3_finalize};
+
+        bindText(stmt, 1, id);
+
+        const int rc = sqlite3_step(stmt);
+        if (rc != SQLITE_DONE) {
+            const std::string err = lastError(conn.get());
+            throw StorageError("cannot remove task: " + err);
+        }
+
+        const int changes = sqlite3_changes(conn.get());
+        return changes > 0;
+    }
 };
 
 // ---- Внешний класс ------------------------------------------------------
@@ -584,6 +619,11 @@ std::optional<adr::core::Task>
 SQLiteTaskRepository::get(const std::string& id) const
 {
     return impl_->get(id);
+}
+
+bool SQLiteTaskRepository::remove(const std::string& id)
+{
+    return impl_->remove(id);
 }
 
 } // namespace adr::repo
