@@ -62,6 +62,22 @@ std::int64_t statusToInteger(adr::core::TaskStatus status)
     throw StorageError("unknown TaskStatus");
 }
 
+// Reverse of statusToInteger: decodes a stored INTEGER back into TaskStatus.
+// Any value outside the known mapping is rejected (never silently mapped to
+// Pending), so a corrupt status column surfaces as StorageError.
+adr::core::TaskStatus statusFromInteger(std::int64_t value)
+{
+    switch (value) {
+        case 0: return adr::core::TaskStatus::Pending;
+        case 1: return adr::core::TaskStatus::InProgress;
+        case 2: return adr::core::TaskStatus::Blocked;
+        case 3: return adr::core::TaskStatus::Completed;
+        case 4: return adr::core::TaskStatus::Failed;
+        case 5: return adr::core::TaskStatus::Cancelled;
+        default: throw StorageError("unknown status value in database");
+    }
+}
+
 // Converts a time_point to signed Unix epoch nanoseconds for storage as an
 // int64. The conversion is exact only: sub-nanosecond precision and results
 // outside the int64 range are rejected with StorageError.
@@ -155,6 +171,96 @@ std::int64_t toNanos(adr::core::Task::TimePoint tp)
         return std::numeric_limits<std::int64_t>::min();
     }
     return -static_cast<std::int64_t>(mag);
+}
+
+// Reverse of toNanos: converts a stored Unix epoch nanosecond count (int64)
+// back into a native clock time_point. The conversion is exact only — values
+// that are not a whole number of native ticks, or whose native count does not
+// fit the clock's rep, are rejected with StorageError. It mirrors toNanos: the
+// denominator (Num * 1e9) is cancelled against the numerator factors
+// (|nanos|, Den) with std::gcd before any multiplication, every multiplication
+// is range-checked, and the sign is handled separately so INT64_MIN works.
+//
+//   count = nanos * Den / (Num * 1'000'000'000),   native period = ratio<Num,Den>
+adr::core::Task::TimePoint fromNanos(std::int64_t nanos)
+{
+    using Native = adr::core::Task::Clock::duration;
+    using Rep = Native::rep;
+
+    static_assert(std::is_integral_v<Rep>, "clock duration rep must be integral");
+    static_assert(std::is_signed_v<Rep>, "clock duration rep must be signed");
+    static_assert(sizeof(Rep) <= sizeof(std::int64_t),
+                  "clock duration rep must not exceed 64 bits");
+    static_assert(sizeof(std::intmax_t) <= sizeof(std::int64_t),
+                  "std::ratio width not supported");
+
+    constexpr std::uint64_t kNanosPerSec = 1'000'000'000ULL;
+
+    // Denominator factors: Num and 1e9. Numerator factors: |nanos| and Den.
+    // Splitting avoids overflowing int64 when building either side up front.
+    std::uint64_t numA = (nanos < 0)
+        ? (static_cast<std::uint64_t>(~static_cast<std::uint64_t>(nanos)) + 1u)
+        : static_cast<std::uint64_t>(nanos);
+    std::uint64_t numB = static_cast<std::uint64_t>(Native::period::den);
+    std::uint64_t denA = static_cast<std::uint64_t>(Native::period::num);
+    std::uint64_t denB = kNanosPerSec;
+
+    auto cancel = [](std::uint64_t& x, std::uint64_t& d) {
+        const std::uint64_t g = std::gcd(x, d);
+        x /= g;
+        d /= g;
+    };
+    // Cancel each denominator factor against each numerator factor. If the
+    // stored value is an exact number of native ticks, both denominators reach 1.
+    cancel(denA, numA);
+    cancel(denA, numB);
+    cancel(denB, numA);
+    cancel(denB, numB);
+
+    if (denA != 1 || denB != 1) {
+        throw StorageError(
+            "timestamp carries precision finer than the native clock allows");
+    }
+
+    // Largest magnitude that fits in Rep (2^digits, the magnitude of Rep::min).
+    // digits is the count of significant bits excluding the sign bit, which
+    // states the algorithm's bit-width assumption precisely (no byte=8/padding
+    // assumption).
+    constexpr std::uint64_t kMaxMag =
+        std::uint64_t{1} << std::numeric_limits<Rep>::digits;
+
+    std::uint64_t mag = 0;
+    auto checkedMul = [](std::uint64_t x, std::uint64_t y, std::uint64_t maxMag,
+                         std::uint64_t& out) -> bool {
+        if (x == 0 || y == 0) {
+            out = 0;
+            return true;
+        }
+        if (x > maxMag / y) {
+            return false;
+        }
+        out = x * y;
+        return true;
+    };
+    if (!checkedMul(numA, numB, kMaxMag, mag)) {
+        throw StorageError(
+            "timestamp is out of the representable native range");
+    }
+
+    // Apply the sign. Only -2^(bits-1) (Rep::min) needs the exact magnitude.
+    if (nanos < 0) {
+        if (mag == kMaxMag) {
+            return adr::core::Task::TimePoint{Native{
+                std::numeric_limits<Rep>::min()}};
+        }
+        return adr::core::Task::TimePoint{
+            Native{-static_cast<Rep>(mag)}};
+    }
+    if (mag > kMaxMag - 1) {
+        throw StorageError(
+            "timestamp is out of the representable native range");
+    }
+    return adr::core::Task::TimePoint{Native{static_cast<Rep>(mag)}};
 }
 
 } // namespace
@@ -375,6 +481,85 @@ private:
             throw StorageError("cannot save task: " + err);
         }
     }
+
+    // Reads a single task by id. Returns std::nullopt when no row matches; that
+    // is not an error. Every SQLite failure and every malformed row (wrong
+    // column types, unknown status, unrepresentable timestamp) is reported as
+    // StorageError, and reconstitute's domain errors are folded into it too.
+    std::optional<adr::core::Task> get(const std::string& id)
+    {
+        constexpr const char* kSelectSql =
+            "SELECT id, description, status, created_at, modified_at "
+            "FROM tasks WHERE id = ?";
+
+        sqlite3_stmt* stmt = nullptr;
+        const int prc = sqlite3_prepare_v2(
+            conn.get(), kSelectSql, -1, &stmt, nullptr);
+        if (prc != SQLITE_OK) {
+            // Message BEFORE finalize: sqlite3_finalize changes error state.
+            const std::string err = lastError(conn.get());
+            if (stmt != nullptr) { sqlite3_finalize(stmt); }
+            throw StorageError("cannot prepare get: " + err);
+        }
+        std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> guard{
+            stmt, sqlite3_finalize};
+
+        bindText(stmt, 1, id);
+
+        const int step = sqlite3_step(stmt);
+        if (step == SQLITE_DONE) {
+            return std::nullopt;   // no row with this id
+        }
+        if (step != SQLITE_ROW) {
+            throw StorageError("cannot read task: " + lastError(conn.get()));
+        }
+
+        // Verify the stored column types explicitly so a malformed row is never
+        // silently reinterpreted through sqlite3_column_int64().
+        if (sqlite3_column_type(stmt, 0) != SQLITE_TEXT ||
+            sqlite3_column_type(stmt, 1) != SQLITE_TEXT) {
+            throw StorageError("unexpected text type in id/description column");
+        }
+        if (sqlite3_column_type(stmt, 2) != SQLITE_INTEGER ||
+            sqlite3_column_type(stmt, 3) != SQLITE_INTEGER ||
+            sqlite3_column_type(stmt, 4) != SQLITE_INTEGER) {
+            throw StorageError("unexpected integer type in status/timestamp column");
+        }
+
+        // Get the text pointers first and validate them: sqlite3_column_text()
+        // may return nullptr on an allocation failure, and passing that to
+        // std::string is undefined even for a zero-length value. Reading text
+        // before bytes also follows SQLite's recommended access order. The
+        // diagnostic is captured BEFORE the RAII guard finalizes the statement,
+        // since finalize can overwrite the connection's error state.
+        const char* idPtr =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        const char* descPtr =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+        if (idPtr == nullptr || descPtr == nullptr) {
+            throw StorageError("cannot read text column: " + lastError(conn.get()));
+        }
+        // Read text by explicit byte count so embedded NULs survive intact.
+        const int idBytes = sqlite3_column_bytes(stmt, 0);
+        const int descBytes = sqlite3_column_bytes(stmt, 1);
+        const std::string idValue{idPtr, static_cast<std::size_t>(idBytes)};
+        const std::string descValue{
+            descPtr, static_cast<std::size_t>(descBytes)};
+
+        const std::int64_t statusInt = sqlite3_column_int64(stmt, 2);
+        const std::int64_t createdNanos = sqlite3_column_int64(stmt, 3);
+        const std::int64_t modifiedNanos = sqlite3_column_int64(stmt, 4);
+
+        try {
+            return adr::core::Task::reconstitute(
+                idValue, descValue, statusFromInteger(statusInt),
+                fromNanos(createdNanos), fromNanos(modifiedNanos));
+        } catch (const std::invalid_argument& e) {
+            // Domain invariant violation (empty id/description, modifiedAt <
+            // createdAt, unknown status): surface it as a storage error.
+            throw StorageError(std::string("invalid stored task: ") + e.what());
+        }
+    }
 };
 
 // ---- Внешний класс ------------------------------------------------------
@@ -393,6 +578,12 @@ SQLiteTaskRepository::~SQLiteTaskRepository() = default;
 void SQLiteTaskRepository::save(const adr::core::Task& task)
 {
     impl_->save(task);
+}
+
+std::optional<adr::core::Task>
+SQLiteTaskRepository::get(const std::string& id) const
+{
+    return impl_->get(id);
 }
 
 } // namespace adr::repo
