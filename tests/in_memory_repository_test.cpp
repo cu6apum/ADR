@@ -34,6 +34,38 @@ int main()
         }
     }
 
+    // Extra: InMemory has no timestamp-range bound, so it accepts and
+    // round-trips Task::TimePoint::min()/max() that the SQLite adapter rejects
+    // as outside R. This documents the R-boundary divergence from the InMemory
+    // side. These values are outside the common range R, so this is an
+    // InMemory-specific check, deliberately NOT part of the shared contract.
+    {
+        const adr::core::Task::TimePoint tmin = adr::core::Task::TimePoint::min();
+        const adr::core::Task::TimePoint tmax = adr::core::Task::TimePoint::max();
+        bool minok = true, maxok = true;
+        try {
+            repo.save(adr::core::Task("IM-MIN", "min boundary",
+                                       tmin, tmin));
+            repo.save(adr::core::Task("IM-MAX", "max boundary",
+                                       tmax, tmax));
+            auto gm = repo.get("IM-MIN");
+            auto gx = repo.get("IM-MAX");
+            minok = (bool)gm && gm->createdAt() == tmin &&
+                    gm->modifiedAt() == tmin;
+            maxok = (bool)gx && gx->createdAt() == tmax &&
+                    gx->modifiedAt() == tmax;
+        } catch (const std::exception& e) {
+            std::cerr << "InMemory min/max unexpectedly threw: " << e.what()
+                      << "\n";
+            minok = maxok = false;
+        }
+        if (!(minok && maxok)) {
+            std::cerr << "InMemory min/max round-trip FAILED\n";
+            return 1;
+        }
+        std::cout << "InMemory accepts/round-trips TimePoint::min()/max()\n";
+    }
+
     std::cout << "repository contract passed on every run\n";
     return 0;
 }

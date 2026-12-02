@@ -349,6 +349,28 @@ int main()
         }
     }
 
+    // 11. Timestamp boundaries: TimePoint::min()/max() are about 292 million
+    //    years from the epoch on this microsecond-resolution platform, i.e. far
+    //    outside the common representable range R. The SQLite adapter rejects
+    //    them with StorageError (they cannot be stored as int64 nanoseconds).
+    //    This exercises the R boundary from the outside; the InMemory suite
+    //    covers the same values from the accepting side.
+    {
+        TempDb tdb("tpbound");
+        adr::repo::SQLiteTaskRepository repo(tdb.db());
+        const auto tmin = Task::TimePoint::min();
+        const auto tmax = Task::TimePoint::max();
+        bool minThrew = false, maxThrew = false;
+        try {
+            repo.save(Task("TP-MIN", "min boundary", tmin, tmin));
+        } catch (const adr::repo::StorageError&) { minThrew = true; }
+        try {
+            repo.save(Task("TP-MAX", "max boundary", tmax, tmax));
+        } catch (const adr::repo::StorageError&) { maxThrew = true; }
+        check("SQLite rejects TimePoint::min()/max() (outside R) with StorageError",
+              minThrew && maxThrew);
+    }
+
     std::printf("FAILURES=%d\n", t_failures);
     return t_failures == 0 ? 0 : 1;
 }

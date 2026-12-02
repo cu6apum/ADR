@@ -110,16 +110,25 @@ int run_repository_contract(Repo& repo)
         REPO_CHECK(repo.get("does-not-exist").has_value() == false);
     }
 
-    // 3. Upsert: повторное сохранение с тем же ID заменяет предыдущее.
+    // 3. Upsert: повторное сохранение с тем же ID полностью заменяет
+    //    предыдущее состояние — заменяются ВСЕ поля, а не только differing.
+    //    Здесь меняются статус, описание и обе временные метки. reconstitute
+    //    используется, чтобы зафиксировать статус и метки точно: transitionTo
+    //    подменил бы modifiedAt на now(), что сломало бы сравнение с фиксанными
+    //    значениями.
     {
-        repo.save(Task("T-2", "First version",
-                       at_us(2'000'000), at_us(2'000'000)));
-        repo.save(Task("T-2", "Second version",
-                       at_us(2'100'000), at_us(2'200'300)));
+        repo.save(Task::reconstitute(
+            "T-2", "First version", TaskStatus::Pending,
+            at_us(2'000'000), at_us(2'000'000)));
+        repo.save(Task::reconstitute(
+            "T-2", "Second version", TaskStatus::Blocked,
+            at_us(2'100'000), at_us(2'200'300)));
         auto got = repo.get("T-2");
         REPO_CHECK(got.has_value());
         if (got) {
             REPO_CHECK(got->description() == "Second version");
+            REPO_CHECK(got->status() == TaskStatus::Blocked);
+            REPO_CHECK(got->createdAt() == at_us(2'100'000));
             REPO_CHECK(got->modifiedAt() == at_us(2'200'300));
         }
     }
@@ -190,6 +199,25 @@ int run_repository_contract(Repo& repo)
             REPO_CHECK(again->status() == TaskStatus::Pending);
             REPO_CHECK(again->modifiedAt() == at_us(5'000'000));
         }
+    }
+
+    // 9. Timestamp near the representable-range boundary R (inside R). On this
+    //    microsecond-resolution platform R extends to about +/-292 years from
+    //    the epoch; 9e15 us (~285 years) lies inside R, so both adapters must
+    //    preserve it exactly. This positively exercises the boundary that
+    //    TimePoint::min()/max() lie OUTSIDE of (covered per-adapter below).
+    {
+        const std::int64_t boundary_us = 9'000'000'000'000'000LL;  // inside R
+        const TimePoint bpos = at_us(boundary_us);
+        const TimePoint bneg = at_us(-boundary_us);
+        repo.save(Task("T-BPOS", "near boundary +", bpos, bpos));
+        repo.save(Task("T-BNEG", "near boundary -", bneg, bneg));
+        auto gp = repo.get("T-BPOS");
+        auto gn = repo.get("T-BNEG");
+        REPO_CHECK(gp.has_value() && gp->createdAt() == bpos &&
+                   gp->modifiedAt() == bpos);
+        REPO_CHECK(gn.has_value() && gn->createdAt() == bneg &&
+                   gn->modifiedAt() == bneg);
     }
 
     return g_failures - failures_before;
