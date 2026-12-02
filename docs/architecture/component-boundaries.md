@@ -1,0 +1,73 @@
+# Component Boundaries — ADR Repository Layer
+
+This document is the component inventory for the ADR repository layer. It records
+the ownership and dependency boundaries between the CMake targets that implement
+the `adr::repo::TaskRepository` abstraction.
+
+## Components
+
+| Target | Type | Responsibility | Owns |
+|--------|------|----------------|------|
+| `adr_core` | STATIC | Domain model: `adr::core::Task`, `TaskStatus`, transitions. No I/O, no external dependencies. | `src/core/*` |
+| `adr_repo_api` | INTERFACE | The supported `TaskRepository` abstraction and its error types (`RepositoryError`, `StorageError`). Header-only; no translation unit. **Owns the contract, neither implementation.** | `src/repo/task_repository.hpp` |
+| `adr_repo` | STATIC | InMemory implementation of `TaskRepository`. | `src/repo/in_memory_task_repository.{hpp,cpp}` |
+| `adr_sqlite_repo` | STATIC | SQLite implementation of `TaskRepository` (PImpl; SQLite types stay private). | `src/repo/sqlite_task_repository.{hpp,cpp}` |
+| `adr` | EXECUTABLE | Application entry point. Depends only on the domain. | `src/main.cpp` |
+| test targets | EXECUTABLE | Shared contract + adapter-specific tests. | `tests/*` |
+
+## Component boundary of `adr_repo_api`
+
+`adr_repo_api` is the component that owns the `TaskRepository` abstraction contract.
+It is **not** an implementation: it contains no code and no translation unit. Both
+concrete adapters (`adr_repo`, `adr_sqlite_repo`) depend on it independently; neither
+adapter depends on the other.
+
+The boundary is the include root `${src}` (shared with `adr_core`). Because the
+codebase uses `core/...` and `repo/...` include prefixes, the abstraction header is
+reachable through `${src}`. The declared dependency edge (see below) expresses
+ownership and intent; the include root itself is unchanged and is intentionally not
+mechanically narrowed in this task (a possible include-style refactor is documented
+separately and is not part of this decision).
+
+## Dependency graph
+
+```
+adr_core  (STATIC)
+   │  INTERFACE
+   ▼
+adr_repo_api  (INTERFACE: TaskRepository abstraction + error types)
+   │  PUBLIC                       │  PUBLIC
+   ▼                               ▼
+adr_repo (InMemory)          adr_sqlite_repo (SQLite)
+                                       │  PRIVATE
+                                       ▼
+                                  SQLite::SQLite3
+
+adr_repo_tests         PRIVATE -> adr_repo
+adr_sqlite_repo_tests  PRIVATE -> adr_sqlite_repo, SQLite::SQLite3
+adr (executable)       PRIVATE -> adr_core
+adr_tests              PRIVATE -> adr_core
+```
+
+Edge semantics (verified via `cmake --graphviz`):
+
+- `adr_repo_api -> adr_core`: **Interface** — the abstraction depends on the domain and re-exports it.
+- `adr_repo -> adr_repo_api`: **Public** — InMemory implements the abstraction; its public header derives from `TaskRepository`.
+- `adr_sqlite_repo -> adr_repo_api`: **Public** — SQLite implements the abstraction; its public header derives from `TaskRepository`.
+- `adr_sqlite_repo -> SQLite::SQLite3`: **Private** — SQLite is a private implementation detail (PImpl) and never leaks to consumers.
+- Test targets and the `adr` executable depend only on what they directly use; they never depend on a sibling adapter.
+
+## Invariants
+
+- No adapter depends on another adapter.
+- The abstraction is owned by `adr_repo_api`, not by either implementer.
+- `SQLite::SQLite3` is private to `adr_sqlite_repo`.
+- The `adr` application does not depend on `adr_repo_api` or either adapter.
+- Include directives and the physical header layout are unchanged.
+
+## Related
+
+- Architectural decision: `repository-abstraction-ownership.md` (Option C, approved).
+- Implementation task: `repository-abstraction-implementation-task.md`.
+- Contract: `contracts/task-repository-contract.md` (ADR-CONTRACT-001).
+- Standard: `standards/interface-contract-standard.md` (ADR-STD-001).

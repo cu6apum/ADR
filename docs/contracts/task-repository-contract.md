@@ -4,7 +4,7 @@
 **Interface:** `adr::repo::TaskRepository`
 **Classification:** Tier 2 — internal component interface (per ADR-STD-001 §9)
 **Version:** 0.1
-**Status:** **Review** — not approved, not verified. Approval belongs to the Project Owner (§10.1 of ADR-STD-001).
+**Status:** **Review.** Awaiting Project Owner approval and conformance verification (ADR-STD-001 §6, §10.1).
 **Standard:** Applies ADR-STD-001 v1.0.
 **Scope:** The common contract shared by all interchangeable implementations (`adr::repo::InMemoryTaskRepository`, `adr::repo::SQLiteTaskRepository`). Adapter-specific behavior is explicitly separated in §8.
 
@@ -221,19 +221,50 @@ Per ADR-STD-001 §5, every guaranteed property has an associated verification me
 
 ## 10. Findings and open questions
 
-### 10.1 [ARCHITECTURE] Interface ownership vs. CMake dependency graph — MISMATCH
+### 10.1 [ARCHITECTURE] Interface ownership vs. CMake dependency graph — RESOLVED
 
-**Observation (verified against current `CMakeLists.txt` and sources):**
+> **Historical context (the pre-resolution finding).** The text below was verified against the *original* `CMakeLists.txt` and sources, before `adr_repo_api` existed. It is retained verbatim in spirit so the rationale for the fix stays on record; only its tense was adjusted to mark it as the state that has since been changed. It is explicitly **distinguished** from the current architecture, which is described in **Resolution** below.
 
-- The interface `adr::repo::TaskRepository` is declared in `src/repo/task_repository.hpp`, which depends only on `core/task.hpp`. It is physically co-located with the InMemory implementation in the **`adr_repo`** target.
-- `adr_sqlite_repo` implements that same interface (its header does `#include "repo/task_repository.hpp"`), but its declared dependency is **`adr_core` (PUBLIC) + `SQLite::SQLite3` (PRIVATE)**. It does **not** depend on `adr_repo`.
-- `adr_sqlite_repo` finds `task_repository.hpp` only **transitively**, through `adr_core`'s `PUBLIC` include directory (`src`).
+**Observation (then):**
 
-**Consequence:** the compiler **does** verify virtual-signature conformance — `SQLiteTaskRepository` derives from `TaskRepository` and marks the operations `override`, so a signature mismatch is a compile error. What is **not** enforced is architectural **ownership**: `adr_sqlite_repo` does not declare a dependency on `adr_repo`, the target that owns the interface; it finds `task_repository.hpp` only transitively through `adr_core`'s `PUBLIC` include path. So "one contract, interchangeable implementations" is enforced at the **test** level, not at the **build/dependency** level, and the interface is not encapsulated in a target that implementers are required to link against. If the interface's owner changed or the header moved, `adr_sqlite_repo` could keep compiling against a stale interface rather than failing via a declared dependency.
+- The interface `adr::repo::TaskRepository` was declared in `src/repo/task_repository.hpp`, which depends only on `core/task.hpp`. The header was not itself compiled as a translation unit nor listed as a target source; it was located alongside the InMemory implementation's source files.
+- `adr_sqlite_repo` implemented that same interface (its header does `#include "repo/task_repository.hpp"`), but its declared dependency was **`adr_core` (PUBLIC) + `SQLite::SQLite3` (PRIVATE)**. It did **not** depend on `adr_repo`.
+- `adr_sqlite_repo` found `task_repository.hpp` only **transitively**, through `adr_core`'s `PUBLIC` include directory (`src`).
 
-**Severity:** medium. It does not affect current correctness (the build compiles and all suites pass), but it means "one contract, interchangeable implementations" is a documentation/test guarantee rather than a structurally enforced one.
+**Consequence (then):** the compiler **did** verify virtual-signature conformance — `SQLiteTaskRepository` derives from `TaskRepository` and marks the operations `override`, so a signature mismatch was a compile error. What was **not** enforced was architectural **ownership**: `adr_sqlite_repo` did not declare a dependency on `adr_repo`, the target that owned the interface; it found `task_repository.hpp` only transitively through `adr_core`'s `PUBLIC` include path. So "one contract, interchangeable implementations" was enforced at the **test** level, not at the **build/dependency** level, and the interface was not encapsulated in a target that implementers were required to link against. If the interface's owner changed or the header moved, `adr_sqlite_repo` could keep compiling against a stale interface rather than failing via a declared dependency.
 
-**Recommended direction (NOT implemented — out of this task's scope, requires Project Owner approval):** record the mismatch now and, if a structural fix is later adopted, choose one declared-dependency-based option — e.g. make `adr_sqlite_repo` depend on `adr_repo`, or introduce a dedicated interface target — rather than moving the header into `adr_core` (the domain model and the storage abstraction are different responsibilities). Do not change CMake without approval.
+**Severity (then):** medium. It did not affect current correctness (the build compiled and all suites passed), but it meant "one contract, interchangeable implementations" was a documentation/test guarantee rather than a structurally enforced one.
+
+**Recommended direction (then):** record the mismatch now and, if a structural fix was later adopted, choose one declared-dependency-based option — e.g. make `adr_sqlite_repo` depend on `adr_repo`, or introduce a dedicated interface target — rather than moving the header into `adr_core` (the domain model and the storage abstraction are different responsibilities). Do not change CMake without approval.
+
+---
+
+**Resolution:**
+
+The mismatch was resolved by **ARCH-PROPOSAL-006**, approved by the Project Owner on **2026-12-02** (authorization authority: Project Owner, per ADR-STD-001 §10.1). **Option C** was adopted:
+
+- A dedicated **`adr_repo_api`** INTERFACE target now represents the architectural ownership of the `TaskRepository` abstraction and its error types — i.e. architectural ownership expressed through a CMake target, not a relocation of the physical header (which stays in `src/repo/`). It is header-only (no translation unit) and is implemented by **neither** concrete adapter.
+- Both concrete adapters depend on it: **`adr_repo`** and **`adr_sqlite_repo`** each link **`adr_repo_api` PUBLIC**.
+- **`adr_repo_api`** re-exports the domain via **`adr_core` INTERFACE**.
+- **`SQLite::SQLite3`** remains **PRIVATE** to `adr_sqlite_repo`.
+- **Include directives and the physical header layout are unchanged.** The abstraction header is still reachable through the shared `${src}` include root; the new declared-dependency edge now expresses ownership at the build/dependency level, not only at the test level.
+- **Mechanical include encapsulation** (the possible include-style refactor in the original proposal §8.3) remains **deferred** and is explicitly out of scope of this finding's resolution.
+
+The compiler continues to verify virtual-signature conformance (unchanged); the architectural **ownership** gap that was previously unenforced is now declared in the build graph.
+
+**Verification:**
+
+The resolution was implemented and verified with a clean, out-of-tree build located outside the repository:
+
+- **CMake configure completed successfully.** A pre-existing CMake *author/deprecation* warning about `SQLite::SQLite3` (the package suggests `SQLite3::SQLite3`) may appear; it is unrelated to this change and to compiler diagnostics, and is not a build error.
+- **Build completed** with the specified compiler flags `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`: **zero compiler warnings, zero errors**; all targets built.
+- **CTest: 3/3 passed.**
+- **`adr_tests`: 251/251 checks passed.**
+- The shared repository contract passed for **both** adapters (`adr_repo_tests` and `adr_sqlite_repo_tests`).
+- The CMake dependency graph was inspected (`cmake --graphviz`) and confirms: `adr_repo_api` is an **Interface Library**; `adr_repo_api → adr_core` is **Interface**; `adr_repo → adr_repo_api` and `adr_sqlite_repo → adr_repo_api` are **Public**; `adr_sqlite_repo → SQLite::SQLite3` is **Private**; there is **no** edge between the two concrete adapters; and the `adr` application does **not** depend on `adr_repo_api`.
+- The declared ownership now matches the actual build graph.
+
+**Status of this finding: RESOLVED.** This resolution does **not** advance ADR-CONTRACT-001's overall lifecycle status: it remains **Review**, pending independent Project Owner approval and conformance verification of the whole contract (see the document header and §12).
 
 ### 10.2 [CLOSED] Repository copy/move is adapter-specific
 `InMemoryTaskRepository` is copyable/movable; `SQLiteTaskRepository` is neither (one object owns one connection). The common contract deliberately leaves repository copy/move semantics adapter-specific and does **not** require a repository object to be copyable. A consumer should work through a reference or pointer to `TaskRepository`, not rely on copying a concrete implementation. No divergence is a contract risk because copyability is never promised by the common contract.
@@ -317,4 +348,4 @@ Assert that a fresh InMemory repository does not see a task saved by a destroyed
 
 ---
 
-*Review — submitted for Project Owner review and approval (ADR-STD-001 §10.1). Not yet Approved, not Verified.*
+*Review — submitted for Project Owner approval and conformance verification.*

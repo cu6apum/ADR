@@ -21,12 +21,24 @@ target_include_directories(adr_core PUBLIC
 )
 target_compile_features(adr_core PUBLIC cxx_std_20)
 
+# Абстракция репозитория: контракт и типы ошибок (header-only, без
+# единиц трансляции). Отдельная INTERFACE-цель фиксирует владение абстракцией
+# независимо от конкретной реализации — ни InMemory, ни SQLite её не владеют.
+# Повторно использует уже открытый adr_core путь ${src} и переэкспортирует
+# зависимость от домена через INTERFACE — без изменения include-директив и
+# физической структуры заголовков.
+add_library(adr_repo_api INTERFACE)
+target_include_directories(adr_repo_api INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(adr_repo_api INTERFACE adr_core)
+target_compile_features(adr_repo_api INTERFACE cxx_std_20)
+
 # Доменный репозиторий: контракт + реализация в памяти. Зависит от домена,
 # но сам внешних зависимостей не имеет (SQLite будет отдельной целью позже).
 add_library(adr_repo STATIC
     src/repo/in_memory_task_repository.cpp
 )
-target_link_libraries(adr_repo PUBLIC adr_core)
+target_link_libraries(adr_repo PUBLIC adr_repo_api adr_core)
 target_compile_features(adr_repo PUBLIC cxx_std_20)
 
 # SQLite-адаптер репозитория. Отдельная цель: домен и InMemory-репозиторий
@@ -36,7 +48,7 @@ find_package(SQLite3 REQUIRED)
 add_library(adr_sqlite_repo STATIC
     src/repo/sqlite_task_repository.cpp
 )
-target_link_libraries(adr_sqlite_repo PUBLIC adr_core
+target_link_libraries(adr_sqlite_repo PUBLIC adr_repo_api adr_core
     PRIVATE SQLite::SQLite3)
 target_compile_features(adr_sqlite_repo PUBLIC cxx_std_20)
 
