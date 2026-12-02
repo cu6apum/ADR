@@ -349,7 +349,7 @@ int main()
         }
     }
 
-    // 11. Timestamp boundaries: TimePoint::min()/max() are about 292 million
+    // 11. Timestamp boundaries: TimePoint::min()/max() are about 292,000
     //    years from the epoch on this microsecond-resolution platform, i.e. far
     //    outside the common representable range R. The SQLite adapter rejects
     //    them with StorageError (they cannot be stored as int64 nanoseconds).
