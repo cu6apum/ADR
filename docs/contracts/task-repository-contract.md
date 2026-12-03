@@ -16,7 +16,7 @@
 
 Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning component for use by authorized external components or integrations*; a **Tier 2** interface is an internal component interface between a producer and its consumers within the architecture.
 
-`TaskRepository` is consumed only by internal ADR components (application code that saves/gets/removes tasks). It is not exposed to external integrations, processes, or protocols. Therefore it is a **Tier 2** interface. The contract below is proportionate accordingly: it fixes every point of ambiguity between the producer and its consumers, while leaving genuinely adapter-specific behavior explicitly out of the common contract.
+`TaskRepository` is an internal interface: it is not exposed to external integrations, processes, or protocols, and it is intended to be consumed only by internal ADR components (application code that saves/gets/removes tasks). The only consumer that exists today is the shared contract test harness; application consumers are a future intent (see §2). Therefore it is a **Tier 2** interface. The contract below is proportionate accordingly: it fixes every point of ambiguity between the producer and its consumers, while leaving genuinely adapter-specific behavior explicitly out of the common contract.
 
 ---
 
@@ -24,7 +24,10 @@ Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning co
 
 - **Interface name:** `adr::repo::TaskRepository` (abstract base in `src/repo/task_repository.hpp`).
 - **Purpose:** Provide a minimal, storage-agnostic surface for persisting and retrieving whole `adr::core::Task` objects by ID, such that different storage backends are interchangeable behind one contract.
-- **Ownership:** The interface header lives in `src/repo/` and is authored with the repository layer. *(See §10 for a documented mismatch between this nominal ownership and the actual CMake dependency graph.)*
+- **Physical location:** `src/repo/task_repository.hpp`.
+- **Architectural ownership:** the `adr_repo_api` CMake target (ARCH-PROPOSAL-006; resolved in §10.1) — ownership is expressed through the build graph, not through the physical header location.
+- **Concrete implementations:** `adr_repo` (InMemory) and `adr_sqlite_repo` (SQLite); neither owns the abstraction.
+- *(See §10.1 for the resolved mismatch between this nominal, co-located header ownership and the actual CMake dependency graph.)*
 - **Explicit responsibilities:**
   - Store and return whole `Task` objects keyed by `Task::id()`.
   - Implement upsert semantics for `save`.
@@ -44,19 +47,20 @@ Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning co
 
 - **Component:** the task-repository layer (the `TaskRepository` interface plus its implementations).
 - **Boundary:** the interface header `adr::repo::TaskRepository`. The encapsulation boundary is this interface header, **not** the `adr::repo` namespace — a namespace is not an encapsulation boundary. Everything the consumer cannot observe across this header (SQLite handles, in-memory containers, PImpl details, free helpers) is private and not part of the contract.
+- **Targets (CMake components):** the layer is three targets. **`adr_repo_api`** is the API target: it owns the `TaskRepository` abstraction and its error types (`RepositoryError`, `StorageError`), is header-only (no translation unit), and is the architectural boundary — an interface the adapters implement, **not** a runtime dispatcher. **`adr_repo`** is the concrete InMemory adapter: it implements the abstraction and depends on `adr_repo_api` **PUBLIC**. **`adr_sqlite_repo`** is the concrete SQLite adapter: it implements the abstraction and depends on `adr_repo_api` **PUBLIC**, and links `SQLite::SQLite3` **PRIVATE**. Neither adapter depends on the other, and neither depends directly on `adr_core`; `adr_repo_api` depends on `adr_core` through an **INTERFACE** dependency. See §10.1 for the resolved ownership observation.
 - **Producer:** code that constructs `adr::core::Task` objects and the repository instances.
-- **Consumers:** application components that call `save`/`get`/`remove`.
-- **Dependency direction:** consumers depend on the interface; implementations satisfy it. See §10 for the CMake ownership observation.
+- **Consumers:** The only currently demonstrable consumer is the shared contract test harness (`tests/repository_contract.hpp`), which both adapters must satisfy. Application consumers (a future Application Layer or `src/main.cpp`) are **intended/future**: as of now `src/main.cpp` uses only `adr::core::Task` and does **not** consume `TaskRepository`. The contract fixes the producer/consumer agreement for whichever of these calls `save`/`get`/`remove`.
+- **Dependency direction:** consumers depend on the interface; implementations satisfy it. See §10.1 for the resolved CMake ownership observation.
 
 ---
 
 ## 3. Operations and data
 
-All signatures are exactly as declared in `task_repository.hpp`. `Task` is `adr::core::Task`; `TimePoint` is `adr::core::Task::TimePoint` (`std::chrono::system_clock::time_point`).
+The signatures below match the interface declarations in `task_repository.hpp`; `Task` is shorthand for `adr::core::Task` (defined above), and all three operations are pure virtual (`= 0`). Qualifiers (`[[nodiscard]]` on `get` and `remove`, `const` on `get`) are shown.
 
 ### 3.1 `void save(const adr::core::Task& task)`
 
-- **Signature:** `virtual void save(const adr::core::Task&) ;`
+- **Signature:** `virtual void save(const adr::core::Task& task) = 0;`
 - **Observable behavior:**
   - After `save(T)` succeeds, a subsequent `get(T.id())` returns a `Task` equal to `T` in **all** fields (`id`, `description`, `status`, `createdAt`, `modifiedAt`), **conditional on both** the timestamps (`createdAt`, `modifiedAt`) lying in the common representable range **R** (see the note below) **and** `id` and `description` lying in the common textual range (§3.4). An adapter **may** reject the task with `StorageError` when either range is exceeded, rather than silently rounding, truncating, or partially storing it.
   - **Representable range R (timestamps):** exact preservation of `createdAt` and `modifiedAt` holds for every TimePoint in the common range **R**: a TimePoint whose offset from the Unix epoch is exactly an integer number of nanoseconds, and that nanosecond count lies within the signed 64-bit range -2^63 .. 2^63-1 ns (about ±292 years from the Unix epoch, roughly years 1678 to 2262). For a timestamp outside R an adapter **may** reject it with `StorageError` rather than silently round or truncate it; within R every adapter preserves both timestamps exactly. On this platform (`system_clock` runs at microsecond resolution) every offset is already a whole number of nanoseconds (1 microsecond = 1000 nanoseconds), so the binding constraint is the int64 magnitude; `TimePoint::min()`/`max()` lie far outside R and are rejected by the SQLite adapter. R is a common contract range, not a SQLite implementation detail.
@@ -69,7 +73,7 @@ All signatures are exactly as declared in `task_repository.hpp`. `Task` is `adr:
 
 ### 3.2 `[[nodiscard]] std::optional<adr::core::Task> get(const std::string& id) const`
 
-- **Signature:** `[[nodiscard]] virtual std::optional<Task> get(const std::string&) const ;`
+- **Signature:** `[[nodiscard]] virtual std::optional<Task> get(const std::string& id) const = 0;`
 - **Observable behavior:**
   - Returns a **copy** of the stored task, or `std::nullopt` when no task has that ID.
   - **Never throws because a record is absent.** Absence is a normal outcome represented by `nullopt` / `remove` returning `false`, never an exception.
@@ -81,7 +85,7 @@ All signatures are exactly as declared in `task_repository.hpp`. `Task` is `adr:
 
 ### 3.3 `bool remove(const std::string& id)`
 
-- **Signature:** `virtual bool remove(const std::string&) ;`
+- **Signature:** `[[nodiscard]] virtual bool remove(const std::string& id) = 0;`
 - **Observable behavior:**
   - Returns `true` if a task with that ID existed and was removed; `false` if no such ID existed.
   - **Idempotent:** removing an already-absent ID returns `false`; repeated removal is safe and never errors.

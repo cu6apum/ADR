@@ -38,7 +38,7 @@ target_compile_features(adr_repo_api INTERFACE cxx_std_20)
 add_library(adr_repo STATIC
     src/repo/in_memory_task_repository.cpp
 )
-target_link_libraries(adr_repo PUBLIC adr_repo_api adr_core)
+target_link_libraries(adr_repo PUBLIC adr_repo_api)
 target_compile_features(adr_repo PUBLIC cxx_std_20)
 
 # SQLite-адаптер репозитория. Отдельная цель: домен и InMemory-репозиторий
@@ -48,7 +48,7 @@ find_package(SQLite3 REQUIRED)
 add_library(adr_sqlite_repo STATIC
     src/repo/sqlite_task_repository.cpp
 )
-target_link_libraries(adr_sqlite_repo PUBLIC adr_repo_api adr_core
+target_link_libraries(adr_sqlite_repo PUBLIC adr_repo_api
     PRIVATE SQLite::SQLite3)
 target_compile_features(adr_sqlite_repo PUBLIC cxx_std_20)
 
