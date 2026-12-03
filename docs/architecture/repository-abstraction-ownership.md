@@ -127,6 +127,8 @@ adr_repo_tests         PRIVATE ─▶ adr_repo
 adr_sqlite_repo_tests  PRIVATE ─▶ adr_sqlite_repo, SQLite::SQLite3
 
 Missing declared dependency: `adr_sqlite_repo` does not declare a dependency on the abstraction's component. There is no `adr_sqlite_repo` → `adr_repo` edge in the CMake graph; header visibility is incidental through `adr_core`'s PUBLIC include directory.
+
+_Legend (applies to both diagrams): every edge — `──▶`, `▼`, or `→` — points from the **dependent** (the target that links/requires) to the **dependency** (the target that is linked/required). Thus `adr_repo ─▶ adr_core` means `adr_repo` links `adr_core`, and `adr_repo_api` → `adr_core` means `adr_repo_api` links `adr_core`. The inline arrows in §13.1.4 use the same convention (`A ← B` means `B` depends on `A`.)_
 ```
 
 ### Recommended (C)
@@ -218,6 +220,8 @@ Rule of thumb: `PUBLIC` requires the target to link the dependency itself (it co
 
 No production code, CMake, tests, headers, ADR-STD-001, or ADR-CONTRACT-001 were modified. This document records an **approved decision**; the recommended structure is **not** implemented by it. The build baseline (`/tmp/adr_build`) is out-of-tree and not part of the repository. The recommended target graph has **not** been built or verified — only the current graph was.
 
+> **Note (post-implementation clarity).** Every statement above that describes the recommended graph as "not implemented," "proposed," or "not built or verified" refers to the state of the project *at proposal time* (2026-12-02). The recommended architecture was subsequently implemented and verified through Tasks 006 and 007; see §13 for the outcome. This §10 record is preserved unchanged as the proposal's own scope statement.
+
 ---
 
 ## 11. Consistency with ADR-STD-001
@@ -242,8 +246,44 @@ No production code, CMake, tests, headers, ADR-STD-001, or ADR-CONTRACT-001 were
 ### 12.2 Correction for the 2026-12-02 include-path check (this pass)
 7. **Verified every include directive against the proposed roots.** Confirmed (grep of `src/` and `tests/`) that all directives use the `core/...` / `repo/...` prefixes and that the files live under `src/`. Therefore the only consistent include root is `${src}`; the earlier `${src}/core` / `${src}/repo` claim was internally inconsistent and is removed. The proposal now states explicitly that (a) no include directive changes under the minimal fix, because `${src}` resolves every existing directive; and (b) mechanical encapsulation requires the prefix-free, per-component-root refactor described in §8.3.
 
-### Remaining open technical questions
-- **Naming** of the INTERFACE target: `adr_repo_api` vs `adr_repository_api` vs `adr_repository_contract`. Cosmetic; should signal "abstraction/contract, not an implementation."
-- **Explicit vs transitive `adr_core`.** `adr_repo` (and, symmetrically, `adr_sqlite_repo`) can rely on `adr_core` arriving transitively through `adr_repo_api`, or link it explicitly. Either is correct; the recommended edges rely on transitivity to keep the graph minimal. Explicit linking is acceptable if preferred for clarity.
-- **Transitive reach vs mechanical encapsulation.** With the current include style, the explicit `adr_repo_api` link expresses ownership and intent (the ADR-STD-001 §2 requirement) but does not mechanically forbid reaching `task_repository.hpp` transitively via `adr_core`. If mechanical forbidding is required, the §8.3 include-style refactor must also be done — a separate decision with a broad-include-change tradeoff.
-- **Co-exposed concrete headers.** In the §8.3 layout, `${src}/repo` would co-expose the adapter headers with the abstraction; a purer separation would relocate the abstraction header into its own directory. Further refinement, out of scope for the minimal fix.
+### Open questions
+
+The questions below were open at proposal time (2026-12-02). Their implementation status is recorded in the following section.
+
+#### Resolved by implementation (2026-12-03)
+- **API target name.** Settled as `adr_repo_api`.
+- **Explicit vs transitive `adr_core`.** The implemented graph relies on transitivity: `adr_repo_api` INTERFACE-links `adr_core`, and neither adapter links `adr_core` directly. This matches the recommended edges.
+- **Ownership and dependency structure.** Implemented exactly as Alternative C: `adr_repo_api` owns the abstraction (declared INTERFACE target), both adapters PUBLIC-link it, `adr_core` INTERFACE, SQLite PRIVATE, no direct adapter→`adr_core` edges, no adapter-to-adapter edge. Verified against the built CMake graph (§13).
+
+#### Still deferred / open
+- **Transitive reach vs mechanical encapsulation.** With the current include style, the explicit `adr_repo_api` link expresses ownership and intent (the ADR-STD-001 §2 requirement) but does not mechanically forbid reaching `task_repository.hpp` transitively via `adr_core`. If mechanical forbidding is required, the §8.3 include-style refactor must also be done — a separate decision with a broad-include-change tradeoff. Not done as part of the implementation.
+- **Co-exposed concrete headers.** In the §8.3 layout, `${src}/repo` would co-expose the adapter headers with the abstraction; a purer separation would relocate the abstraction header into its own directory. Further refinement, out of scope for the minimal fix. The concrete adapter headers (`in_memory_task_repository.hpp`, `sqlite_task_repository.hpp`) remain physically in `src/repo/`, but are reachable through the same `${src}` include root as the abstraction header.
+
+---
+
+## 13. Implementation Outcome — 2026-12-03
+
+The approved Alternative C was implemented through Tasks 006 and 007 and verified. This section records the outcome; it does not change the decision recorded above (§1–§12), which is preserved as the historical proposal.
+
+### 13.1 What was implemented
+1. **Option C implemented.** The `adr_repo_api` INTERFACE target now owns the `TaskRepository` abstraction and its error types (`RepositoryError`, `StorageError`); it is header-only (no translation unit, per §2.3) and is a compile-time architectural boundary, not a runtime dispatcher.
+2. **Task 006** established `adr_repo_api` and the adapter dependencies: `adr_repo` and `adr_sqlite_repo` both PUBLIC-link `adr_repo_api`; `adr_repo_api` INTERFACE-links `adr_core`; `SQLite::SQLite3` stays PRIVATE to `adr_sqlite_repo`.
+3. **Task 007** removed the redundant direct adapter→`adr_core` edges (`adr_repo` and `adr_sqlite_repo` no longer link `adr_core` directly); the abstraction's dependency on the domain now flows exclusively through `adr_repo_api`.
+4. **The resulting dependency graph matches the approved architecture** (§6, Recommended (C)): `adr_core` ← `adr_repo_api` ← {`adr_repo`, `adr_sqlite_repo`}, with no adapter-to-adapter edge and no direct adapter→`adr_core` edge.
+5. **Physical header location and include directives unchanged.** `task_repository.hpp` remains at `src/repo/task_repository.hpp`; the include root stays `${src}`; no `#include` directive was edited (confirmed: the `src/repo/` tree still contains `task_repository.hpp`, `in_memory_task_repository.hpp`, `sqlite_task_repository.hpp`).
+6. **Mechanical include encapsulation remains deferred.** The §8.3 include-style refactor was not performed; `adr_core` still exposes `${src}` (and therefore `repo/*.hpp`) as an inherent consequence of the include style (§2.2).
+7. **Concrete adapter headers remain physically separate files in `src/repo/`, but are reachable through the same `${src}` include root as the abstraction header.** `in_memory_task_repository.hpp` and `sqlite_task_repository.hpp` are still physically in `src/repo/`; the implementation did not relocate or merge them.
+
+### 13.2 Build and test evidence (previously reported)
+These results are cited from the Tasks 006/007 verification reports and were **not** re-run in this pass:
+- clean out-of-tree CMake configure and build;
+- strict compiler flags (`-Wall -Wextra -Wpedantic -Wconversion -Wshadow`);
+- zero compiler warnings and zero errors;
+- `ctest` 3/3 suites passed;
+- full `adr_tests` suite 251/251 checks passed;
+- the CMake dependency graph was inspected (Graphviz / equivalent) and confirmed to match §6 Recommended (C).
+
+### 13.3 Governance
+- The decision remains **Approved** (Project Owner, 2026-12-02). This section records the implementation outcome; it does not re-approve the decision.
+- No ADR number was assigned. Recording this decision as a formal ADR is a separate governance task.
+- ADR-STD-001 was not amended, and no other file was changed by this proposal.
