@@ -116,7 +116,7 @@ The stronger encapsulation goal — mechanically hiding `repo/*.hpp` from `adr_c
 ```
 adr_core            PUBLIC include: ${src}   (core/*.hpp AND repo/*.hpp)   ← repo/*.hpp reachable through the domain
    │  PUBLIC
-   ▼
+   ▲
 adr_repo  (STATIC: InMemory)   PUBLIC ─▶ adr_core       (abstraction associated with this component; no TU of its own)
 adr_sqlite_repo (STATIC: SQLite)   PUBLIC ─▶ adr_core
                                    PRIVATE ─▶ SQLite::SQLite3
@@ -135,11 +135,11 @@ _Legend (applies to both diagrams): every edge — `──▶`, `▼`, or `→` 
 ```
 adr_core            PUBLIC include: ${src}   (core/*.hpp AND repo/*.hpp — inherent to the include style, see §2.2)
    │  PUBLIC
-   ▼
+   ▲
 adr_repo_api        INTERFACE: task_repository.hpp + error types
    INTERFACE include: ${src}   (abstraction boundary)
    │  PUBLIC                          │  PUBLIC
-   ▼                                  ▼
+   ▲                                  ▲
 adr_repo (STATIC: InMemory)     adr_sqlite_repo (STATIC: SQLite)
    PUBLIC ─▶ adr_repo_api          PUBLIC ─▶ adr_repo_api
                                        PRIVATE ─▶ SQLite::SQLite3
