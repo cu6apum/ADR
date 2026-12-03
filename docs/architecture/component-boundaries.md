@@ -31,31 +31,28 @@ separately and is not part of this decision).
 
 ## Dependency graph
 
+Dependency convention: every arrow points from the **dependent** (the target that links or requires) to the **dependency** (the target that is linked or required). Both symbols follow it: `▲` points from the lower target up to the one above it, and `──▶` points left to right.
 ```
 adr_core  (STATIC)
-   │  INTERFACE
-   ▼
+   ▲  INTERFACE
 adr_repo_api  (INTERFACE: TaskRepository abstraction + error types)
-   │  PUBLIC                       │  PUBLIC
-   ▼                               ▼
-adr_repo (InMemory)          adr_sqlite_repo (SQLite)
-                                       │  PRIVATE
-                                       ▼
-                                  SQLite::SQLite3
+   ▲  PUBLIC              ▲  PUBLIC
+adr_repo (InMemory)      adr_sqlite_repo (SQLite)
+                          ─▶ SQLite::SQLite3  (PRIVATE)
 
-adr_repo_tests         PRIVATE -> adr_repo
-adr_sqlite_repo_tests  PRIVATE -> adr_sqlite_repo, SQLite::SQLite3
-adr (executable)       PRIVATE -> adr_core
-adr_tests              PRIVATE -> adr_core
+adr_repo_tests         PRIVATE ─▶ adr_repo
+adr_sqlite_repo_tests  PRIVATE ─▶ adr_sqlite_repo, SQLite::SQLite3
+adr (executable)       PRIVATE ─▶ adr_core
+adr_tests              PRIVATE ─▶ adr_core
 ```
 
 Edge semantics (verified via `cmake --graphviz`):
 
-- `adr_repo_api -> adr_core`: **Interface** — the abstraction depends on the domain and re-exports it.
-- `adr_repo -> adr_repo_api`: **Public** — InMemory implements the abstraction; its public header derives from `TaskRepository`.
-- `adr_sqlite_repo -> adr_repo_api`: **Public** — SQLite implements the abstraction; its public header derives from `TaskRepository`.
-- `adr_sqlite_repo -> SQLite::SQLite3`: **Private** — SQLite is a private implementation detail (PImpl) and never leaks to consumers.
-- Test targets and the `adr` executable depend only on what they directly use; they never depend on a sibling adapter.
+- `adr_repo_api → adr_core`: **Interface** — the abstraction depends on the domain and re-exports it.
+- `adr_repo → adr_repo_api`: **Public** — InMemory implements the abstraction; its public header derives from `TaskRepository`.
+- `adr_sqlite_repo → adr_repo_api`: **Public** — SQLite implements the abstraction; its public header derives from `TaskRepository`.
+- `adr_sqlite_repo → SQLite::SQLite3`: **Private** — SQLite is a private implementation detail (PImpl) and never leaks to consumers.
+- `adr_repo_tests → adr_repo`, `adr_sqlite_repo_tests → adr_sqlite_repo` and `adr_sqlite_repo_tests → SQLite::SQLite3`, `adr_tests → adr_core`, and `adr → adr_core`: **Private** — each target depends only on what it directly uses; test targets and the `adr` executable never depend on a sibling adapter.
 
 ## Invariants
 
@@ -67,7 +64,7 @@ Edge semantics (verified via `cmake --graphviz`):
 
 ## Related
 
-- Architectural decision: `repository-abstraction-ownership.md` (Option C, approved).
-- Implementation task: `repository-abstraction-implementation-task.md`.
-- Contract: `contracts/task-repository-contract.md` (ADR-CONTRACT-001).
-- Standard: `standards/interface-contract-standard.md` (ADR-STD-001).
+- Architectural decision: [repository-abstraction-ownership.md](repository-abstraction-ownership.md) (Option C, approved).
+- Implementation task: [repository-abstraction-implementation-task.md](repository-abstraction-implementation-task.md).
+- Contract: [contracts/task-repository-contract.md](../contracts/task-repository-contract.md) (ADR-CONTRACT-001).
+- Standard: [standards/interface-contract-standard.md](../standards/interface-contract-standard.md) (ADR-STD-001).
