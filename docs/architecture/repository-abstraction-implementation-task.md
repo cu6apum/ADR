@@ -1,7 +1,7 @@
 # Implementation Task — `adr_repo_api`: TaskRepository Abstraction Ownership
 
 - **Bases on:** ARCH-PROPOSAL-006 (Approved by the Project Owner, 2026-12-02; not yet recorded as an ADR).
-- **Status:** Ready for implementation.
+- **Status:** Implemented and verified (2026-12-03; Tasks 006 and 007). §0–§8 below are preserved as the historical implementation plan; §9 records the implementation outcome.
 - **Scope:** CMake build integration of the `adr_repo_api` INTERFACE target; component-inventory update; build/test verification. This task changes **only** build wiring and architecture documentation. It does **not** change the domain model, the repository interface, any header, any `#include`, production behavior, `ADR-STD-001`, or `ADR-CONTRACT-001`.
 
 ---
@@ -106,6 +106,33 @@ Record the graph evidence in the final report. `ADR-CONTRACT-001 §10.1` remains
 - Present `git diff -- CMakeLists.txt` and `git diff -- docs/architecture/component-boundaries.md`.
 - Report: zero warnings; `ctest` results; direct-test results; and the dependency-graph inspection result from step 7.
 - Reconfirm that `ADR-CONTRACT-001 §10.1` is still open and that no header, include, domain, interface, `ADR-STD-001`, or `ADR-CONTRACT-001` change was made.
+
+## 9. Implementation Outcome — 2026-12-03
+
+The work described in §0–§8 was implemented and verified through **Task 006** (which introduced the `adr_repo_api` INTERFACE target and the two adapter dependency edges) and **Task 007** (which removed the redundant direct adapter→`adr_core` edges and normalized the CMake graph). This section records the result and does not alter the plan above.
+
+### 9.1 Acceptance criteria met
+- `adr_repo_api` is an **INTERFACE** target owning the `TaskRepository` abstraction and its error types (`RepositoryError`, `StorageError`); it has no translation unit and is a compile-time architectural boundary, not a runtime dispatcher.
+- `adr_repo_api` **INTERFACE**-links `adr_core`.
+- `adr_repo` and `adr_sqlite_repo` each independently **PUBLIC**-link `adr_repo_api`; neither adapter depends on the other.
+- `SQLite::SQLite3` remains a **PRIVATE** dependency of `adr_sqlite_repo`.
+- There are **no** direct `adr_repo`→`adr_core` or `adr_sqlite_repo`→`adr_core` edges and **no** edge between the two adapters; `adr_core` is reachable from both adapters only through `adr_repo_api`.
+- The `adr` application target remains independent of `adr_repo_api`.
+- The resolved build graph carries a **declared** `adr_sqlite_repo` → `adr_repo_api` edge (not only a transitive reach through `adr_core`).
+- The physical header location (`src/repo/task_repository.hpp`) and all existing `#include` directives were **not** changed.
+
+### 9.2 Verification evidence (previously reported by Tasks 006/007 — not rerun here)
+These results are cited from the Tasks 006/007 verification reports and were **not** re-run during this documentation-only task:
+- Clean out-of-tree CMake configure + build with strict flags (`-Wall -Wextra -Wpedantic -Wconversion -Wshadow`): zero compiler warnings/errors.
+- `ctest`: 3/3 suites passed.
+- `adr_tests`: 251/251 checks passed.
+- Both adapters passed the shared repository contract tests.
+- Dependency-graph inspection (Graphviz / equivalent) confirmed the intended target relationships, including the declared `adr_sqlite_repo` → `adr_repo_api` edge and the absence of adapter-to-adapter and direct adapter-to-`adr_core` edges.
+- **Per-executable passes (§6 criterion).** All three test executables pass. `adr_tests` reports 251/251 internal checks; `adr_repo_tests` and `adr_sqlite_repo_tests` pass the shared repository contract tests. These per-executable results are confirmed through `ctest` (3/3), which runs each executable through the harness; the available Tasks 006/007 reports do not enumerate separate standalone direct-invocation logs for the two repository executables.
+
+### 9.3 Deferred work
+- **Mechanical include encapsulation** (the §8.3 include-style refactor from ARCH-PROPOSAL-006) remains **deferred**: the current include style still exposes `repo/*.hpp` through `adr_core`'s `${src}` root. This was intentionally kept out of the minimal fix.
+- `ADR-CONTRACT-001 §10.1` is governed by that contract's own lifecycle and is out of scope for this task; this document does not change its status.
 
 ---
 
