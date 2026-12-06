@@ -263,13 +263,15 @@ An implementation conforms to this contract when:
 
 Contract-specific verification scenarios MUST be established before implementation.
 
-## 13. Architectural Placement (not yet established)
+## 13. Architectural Placement
 
-The architectural element that owns this interface has not yet been established at Level 3, and this interface is not yet recorded in the component inventory (see ADR-STD-001 §2).
+Stored Object Storage is a standalone software component classified as execution infrastructure (Level 1 §4.1). It is not a dedicated architectural element at Level 3 (Level 3 §6.3): that section holds that the category "persistence beyond the repository" is deliberately not modeled as a single architectural element, and Stored Object Storage is one specific, bounded capability within that category. Its concrete responsibility, boundary, and interaction design are developed at Level 4.
+
+This interface is owned by the Stored Object Storage component. The concrete component boundary — its responsibilities, permitted dependencies, and interaction mechanisms — is deferred to Level 4 detailed design; its specification depth is proportionate to the interface's criticalness, complexity, and blast radius (ADR-STD-001 §9).
 
 This contract must not be advanced to Review or Approved, and implementation must not begin against it, until:
 
-- the owning architectural element is established at Level 3; and
-- that element and this interface are recorded in the component inventory.
+- the Stored Object Storage component boundary is established at Level 4; and
+- that component and this interface are recorded in the component inventory (see ADR-STD-001 §2).
 
-Clarifying this architectural placement is a Level 3 task and is a precondition for advancing this contract. It does not change the semantics stated elsewhere in this document.
+Establishing the component boundary is a Level 4 task and is a precondition for advancing this contract. It does not change the semantics stated elsewhere in this document.
