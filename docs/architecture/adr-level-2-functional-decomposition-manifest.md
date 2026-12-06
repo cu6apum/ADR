@@ -1,6 +1,6 @@
 # ADR Level 2 --- Functional Decomposition Manifest
 
-**Status:** Draft for Owner Review\
+**Status:** Approved\
 **Version:** 0.2\
 **Date:** 6 December 2026
 
