@@ -105,6 +105,18 @@ Depending on the element, this may include:
 
 Detailed verification procedures, independent assessment responsibilities and system-wide Quality Control mechanisms remain governed by their respective architectural responsibilities and standards. Their design must not be prematurely replaced by local implementation-level decisions.
 
+### 3.8 Task Completion and Status Transition Authority
+
+Completion of an execution activity does not, by itself, imply completion of the corresponding Task.
+
+An executor reports the outcome of its work and provides the resulting materials. The Orchestrator evaluates this information in the context of the Task and determines the appropriate next action, including whether a Task status transition is warranted.
+
+The Orchestrator may delegate bounded decision-making authority within the permissions and constraints established by ADR. Such delegation does not transfer the architectural responsibility for task coordination to Task Management.
+
+Task Management provides the controlled mechanism for carrying out authorized Task operations. It enforces the applicable lifecycle rules and persists the resulting state. It does not independently infer task completion from execution events or make engineering decisions on behalf of the Orchestrator.
+
+A mechanical status transition triggered solely by an executor completion signal is therefore insufficient to constitute Task Management.
+
 The topics above are applicable according to the element's actual requirements. They do not constitute a mandatory checklist requiring every element to have every category of design specification.
 
 ## 4. Design Constraints and Principles
