@@ -306,7 +306,7 @@ allocation, matching required competence to the matter verified (Level 2 §3.4).
 
 **Responsibility.** Task Management is responsible for controlled operations on Task entities and for managing their lifecycle. It mediates permitted Task operations between
 consumers and the Domain and Repository, and ensures that Task domain
-invariants are respected whenever lifecycle operations are performed. It is the
+invariants are respected whenever lifecycle operations are performed. It provides the
 controlled boundary through which the Orchestrator and other authorized actors
 perform permitted Task operations.
 
