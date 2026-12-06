@@ -100,11 +100,15 @@ a capability when all of the following hold:
     which dependencies are permitted, and how data and control are exchanged
     are clear. Any change re-examines every contract it touches.
 4.  **Cross-cutting requirements are addressed.** The implementation
-    identifies which established cross-cutting mechanisms apply to it and
-    either applies each or states why it does not apply (see §9).
+    identifies which established cross-cutting requirements and constraints
+    apply to it and either applies each or states why it does not apply (see
+    §9). Respecting these requirements does not depend on the prior existence
+    of any mechanism whose design is deferred; an implementation must not
+    bypass or undermine an applicable constraint.
 5.  **Further development is not obstructed.** The decision preserves
-    architecture-defined extension points and does not bake in a direction
-    that would contradict plausible future needs (see §10).
+    extension points where their necessity is justified by established and
+    reasonably identified requirements, and does not bake in a direction that
+    would block those requirements (see §10).
 
 The architecture does **not** need to specify every detail of future
 implementation or every capability of ADR in advance. Sufficiency is assessed
@@ -174,9 +178,11 @@ several functional areas.
     actual requirement justify them.
 -   **Anticipation.** Necessary integration points, contracts, and extension
     points are anticipated, without enumerating every possible future one.
--   **Extensibility.** The architecture remains logically extensible as new
-    requirements emerge; decisions preserve extension points and avoid
-    baking in directions that would block plausible futures.
+-   **Extensibility.** The architecture remains logically extensible as
+    requirements emerge; decisions preserve extension points where their
+    necessity is justified by established and reasonably identified
+    requirements, and avoid speculative abstractions or universal mechanisms
+    for hypothetical future needs.
 -   **Early results.** Useful implementation results are reachable without a
     complete specification of the entire system.
 -   **No premature abstraction.** Speculative abstractions, roles, layers,
@@ -224,8 +230,14 @@ repository-abstraction-ownership.md, and ADR-CONTRACT-001.
 ### 6.2. Elements defined here
 
 These elements carry the responsibilities needed to move beyond the current
-MVP. Their internal design is deferred; only responsibility, boundary, key
-contracts, and dependencies are fixed at a depth sufficient to begin.
+MVP. At Level 3 each element is established in terms of its responsibility,
+boundary, and architectural relationships; the deeper internal design of each
+is deferred. The contracts required for a particular implementation are not necessarily
+fixed at Level 3; they must be specified and approved before that implementation
+begins, in accordance with ADR-STD-001 (§7.1). This is consistent with the
+Sufficiency Criterion (§3.2): the architecture need only be sufficiently defined
+for the particular implementation scope under consideration, not for every
+capability at once.
 
 #### 6.2.1. Orchestrator
 
@@ -291,10 +303,41 @@ competence-matching procedures are deferred (see §9.3). The resource assigned
 to an assessment is selected as part of execution-management resource
 allocation, matching required competence to the matter verified (Level 2 §3.4).
 
+#### 6.2.4. Task Management
+
+**Responsibility.** Task Management owns the controlled operational management
+of Tasks and their lifecycle. It mediates permitted Task operations between
+consumers and the Domain and Repository, and ensures that Task domain
+invariants are respected whenever lifecycle operations are performed. It is the
+controlled architectural boundary through which the Orchestrator and other
+authorized actors interact with Task Management.
+
+**Boundary.** The responsibilities involved are separated by ownership:
+
+-   the **Domain** owns the Task model, its valid states, and transition rules;
+-   the **Repository** owns persistence and retrieval;
+-   **Task Management** owns controlled operations and lifecycle management.
+
+Task Management does not make engineering decisions on behalf of the
+Orchestrator. The Orchestrator retains its intellectual and coordination
+responsibility; Task Management enables those responsibilities to be carried out
+over Task state without exposing uncontrolled direct mutation.
+
+**Deferred design.** The internal structure of Task Management, the precise set
+of permitted operations, and the interaction mechanisms through which it is
+reached are deferred (see §11). Only the responsibility, boundary, and
+architectural relationships of Task Management are fixed here.
+
 ### 6.3. Deferred elements
 
 The following responsibilities are known from Levels 1 and 2. Their
 architectural design belongs to subsequent Level 3 work and is not fixed here.
+
+Establishing Task Management does not complete the architectural design of
+Execution Management. Resource allocation, dependency and parallelism
+management, executor coordination, and results integration remain deferred to
+subsequent Level 3 work; Task Management is a controlled boundary over Task
+lifecycle, not the full execution-management architecture.
 
 The elements below (replaceable model providers, executors, tools and external
 information sources, and persistence beyond the repository) are part of the 
@@ -336,8 +379,16 @@ The `docs/architecture/contracts/` directory holds contract documents that
 record the interfaces between architectural elements. At the time of this
 draft these are placeholders; the TaskRepository contract
 (ADR-CONTRACT-001) is the established example and governs the repository
-element. New contracts are authored as capabilities are implemented, at the
-depth required by their tier and risk.
+element. Task Management requires its own contract(s), distinct from
+ADR-CONTRACT-001. ADR-CONTRACT-001 remains the Repository contract and must not
+be treated as an application-facing Task Management API. New contracts are
+developed incrementally, as specific capabilities are
+prepared for implementation, at the depth required by their tier and risk.
+Each contract must be specified and pass the applicable approval lifecycle of
+ADR-STD-001 before the implementation of the corresponding interface or
+capability begins, except for explicitly authorized exploratory prototypes, as
+permitted by ADR-STD-001. This does not require that all contracts for the
+entire system be completed in advance.
 
 ### 7.2. Interaction mechanisms
 
@@ -382,6 +433,14 @@ adr_tests               PRIVATE ─▶ adr_core
 -   Every new element and dependency introduced at Level 3 must respect these
     invariants and must be reflected in the build dependency graph so that the
     declared boundaries stay consistent with it (ADR-STD-001 §2).
+
+### 8.3. Task Management boundary
+
+Task Management depends on the Domain and the Repository for the Task model,
+state, and persistence. Consumers interact with Task Management only through its
+declared boundary. External actors must not bypass Task Management to mutate
+Task state directly through Repository operations. This boundary is expressed at
+the architectural level here; its concrete realization is deferred (see §11).
 
 ## 9. Cross-Cutting Architectural Concerns
 
@@ -439,8 +498,9 @@ metrics are deferred.
 
 ## 10. Extension Points
 
-The architecture must preserve the extension points that plausible future
-needs will require, and must not bake in directions that would block them:
+The architecture preserves extension points where their necessity is justified
+by established and reasonably identified requirements, and does not bake in
+directions that would block those requirements:
 
 -   **Replaceable model providers** — intellectual capabilities are provided by
     replaceable models; no capability is bound to a particular model or harness
@@ -467,8 +527,8 @@ or a changed interaction mechanism triggers a return to Level 3 (§5, §12).
 -   The definition of architectural element (§4).
 -   The design principles (§5).
 -   The established elements and their invariants (§6.1, §8).
--   The Orchestrator, Owner interaction, and Quality Control as elements with
-    the responsibilities and boundaries fixed here (§6.2).
+-   The Orchestrator, Owner interaction, Quality Control, and Task Management as
+    elements with the responsibilities and boundaries fixed here (§6.2).
 -   The mandatory context separation for Quality Control (§6.2.3, §9.3).
 -   The independence of architectural sufficiency from the authority to act
     (§9.2).
@@ -486,6 +546,9 @@ or a changed interaction mechanism triggers a return to Level 3 (§5, §12).
     and competence-matching procedures (§3.4, §9.3).
 -   Memory and learning; model providers; executors; tools and external
     sources; persistence beyond the repository (§6.3).
+-   The full Execution Management architecture and its remaining
+    responsibilities — resource allocation, dependency and parallelism
+    management, executor coordination, and results integration (§6.3).
 -   The exhaustive authorization matrix and the reporting-policy mechanism
     (Level 1 §5.2, Level 2 §4.3).
 

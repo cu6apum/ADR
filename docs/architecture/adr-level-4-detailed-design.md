@@ -69,7 +69,7 @@ Where applicable:
 - Data transformations and serialization.
 - Data lifecycle and retention behaviour.
 
-When a capability involves Memory and Learning (Level 1 §3.5; Level 2 §3.5), detailed design may address the lifecycle of knowledge, skills and experience. This is distinct from the repository data lifecycle, persistence and retention design addressed elsewhere in this section. The Memory and Learning mechanisms and lifecycle model are not defined at this stage.
+When a capability involves Memory and Learning (Level 1 §3.5; Level 2 §3.5), detailed design may address the lifecycle of knowledge, skills and experience. This lifecycle is an independent design subject: it may use storage and persistence mechanisms, but it is not reducible to repository data lifecycle, persistence or retention design. The Memory and Learning mechanisms and lifecycle model are not defined at this stage.
 
 ### 3.5 Concurrency and Resource Lifecycle
 
@@ -158,7 +158,7 @@ Detailed design must provide sufficient precision for reliable implementation wi
 
 ### 4.7 Context Separation and Authority Model
 
-Detailed design must preserve the mandatory context separation required for independent Quality Control assessment (Level 1 §6; Level 2 §3.4; Level 3 §6.2.3, §9.3), and must preserve the established authority and authorization model, including applicable authorization boundaries and routing (Level 1 §5; Level 2 §4.2; Level 3 §9.1).
+Detailed design must preserve the mandatory context separation required for independent Quality Control assessment (Level 1 §6; Level 2 §3.4; Level 3 §6.2.3, §9.3), and must preserve the established authority and authorization model, including applicable authorization boundaries and routing (Level 1 §5; Level 2 §4.2; Level 3 §9.1). This preserves the established principles and boundaries of the authority and authorization model; the detailed authorization matrix and operational procedures deferred at Level 3 (§9.1) remain deferred and are not assumed to be established at Level 4.
 
 These constraints must not be bypassed or undermined through internal data flows, shared state, context composition, or other detailed-design choices. They are design invariants, not optional properties.
 
@@ -186,7 +186,7 @@ Design decision records at Level 4 are local design notes documenting decisions 
 
 ## 6. Design Sufficiency Criterion
 
-Detailed design sufficiency is assessed within an architecture that has already met the applicable Level 3 architecture-sufficiency criterion (Level 3 §3). This criterion assesses detailed-design sufficiency only; it does not duplicate or create a second assessment of Level 3 architecture sufficiency. Architectural contracts and interaction mechanisms are established at Level 3; implementation-specific contracts required for a particular implementation are specified and approved before that implementation begins, in accordance with ADR-STD-001 (§4.2).
+Detailed design sufficiency is assessed within an architecture that has already met the applicable Level 3 architecture-sufficiency criterion (Level 3 §3). This criterion assesses detailed-design sufficiency only; it does not duplicate or create a second assessment of Level 3 architecture sufficiency. Level 3 establishes architectural boundaries and identifies the required contracts and interaction mechanisms. Contracts required for a particular implementation are specified and approved before that implementation begins, in accordance with ADR-STD-001 (§3, §6).
 
 Detailed design for a particular implementation scope is sufficiently defined when:
 
