@@ -1,0 +1,452 @@
+# ADR Implementation Inventory
+
+- **Status:** Draft
+- **Purpose:** Factual inventory of the implementation currently present in the repository.
+- **Baseline:** Repository `cu6apum/ADR`, branch `review`.
+- **Baseline tree:** `aaf97cf964a8c83bc56ad1597b8f8dc469fe1dd2`
+- **Scope:** Existing C++ implementation, build structure, persistence adapters, and tests.
+
+---
+
+## 1. Purpose and Maintenance Rules
+
+This document records what is actually implemented in the ADR repository.
+
+It is an implementation inventory, not an architectural specification, implementation plan, or statement of intended future functionality.
+
+Its purpose is to preserve an accurate understanding of the existing code as the implementation grows.
+
+The following distinctions must remain explicit:
+
+- **Implemented** — functionality present in source code.
+- **Tested** — functionality covered by an existing automated test.
+- **Documented** — functionality or guarantees described in a project document.
+- **Verified** — functionality for which a recorded verification result exists.
+- **Not implemented** — functionality not currently present in the codebase.
+- **Planned** — functionality established by architectural or detailed-design documents but not yet implemented.
+
+A documented guarantee must not automatically be described as runtime-tested. A successful historical build must not be represented as a fresh verification.
+
+This inventory must be updated when implementation changes materially affect its contents. It must not become a duplicate of individual interface contracts or detailed design documents.
+
+## 2. Current Implementation Summary
+
+The current implementation provides a basic Task domain model and two interchangeable persistence adapters.
+
+Implemented capabilities:
+
+1. Task creation and identity validation.
+2. Task lifecycle state representation.
+3. Validation of permitted state transitions.
+4. Restoration of previously persisted Task state.
+5. An abstract TaskRepository interface.
+6. An in-memory repository implementation.
+7. A SQLite-backed repository implementation.
+8. Shared repository contract tests and adapter-specific tests.
+9. CMake-based build and CTest integration.
+
+The current application executable is a domain demonstration. It does not yet provide application-level task management.
+
+**The repository layer exists; the application-level control boundary does not yet exist.**
+
+## 3. Source Structure
+
+### 3.1 Domain
+
+| File | Responsibility |
+|---|---|
+| `src/core/task.hpp` | Task, TaskStatus, transition definitions and status string conversion |
+| `src/core/task.cpp` | Task construction, validation, restoration and lifecycle implementation |
+
+### 3.2 Repository
+
+| File | Responsibility |
+|---|---|
+| `src/repo/task_repository.hpp` | Repository abstraction and error types |
+| `src/repo/in_memory_task_repository.hpp` | InMemory adapter declaration |
+| `src/repo/in_memory_task_repository.cpp` | InMemory adapter implementation |
+| `src/repo/sqlite_task_repository.hpp` | SQLite adapter public interface |
+| `src/repo/sqlite_task_repository.cpp` | SQLite adapter implementation and persistence mechanics |
+
+### 3.3 Application
+
+| File | Responsibility |
+|---|---|
+| `src/main.cpp` | Current executable entry point and Task lifecycle demonstration |
+
+### 3.4 Tests
+
+| File | Responsibility |
+|---|---|
+| `tests/task_test.cpp` | Domain model tests |
+| `tests/repository_contract.hpp` | Shared repository contract test suite |
+| `tests/in_memory_repository_test.cpp` | InMemory adapter tests |
+| `tests/sqlite_repository_test.cpp` | SQLite adapter tests |
+
+## 4. Domain Model
+
+The domain namespace is `adr::core`.
+
+### 4.1 Task
+
+`Task` is the existing domain entity.
+
+It contains:
+
+- `id`;
+- `description`;
+- `status`;
+- `createdAt`;
+- `modifiedAt`.
+
+Identity and description must not be empty or consist entirely of whitespace.
+
+The invariant `modifiedAt >= createdAt` is enforced by construction and restoration.
+
+The entity exposes read-only accessors for its fields.
+
+### 4.2 TaskStatus
+
+The current states are:
+
+| State | Meaning |
+|---|---|
+| `Pending` | Initial state |
+| `InProgress` | Work has started |
+| `Blocked` | Work is temporarily blocked |
+| `Completed` | Successful terminal state |
+| `Failed` | Unsuccessful terminal state |
+| `Cancelled` | Cancelled terminal state |
+
+`Completed`, `Failed`, and `Cancelled` are terminal states.
+
+### 4.3 Permitted transitions
+
+The current transition table contains nine permitted transitions:
+
+| From | To |
+|---|---|
+| Pending | InProgress |
+| Pending | Cancelled |
+| InProgress | Blocked |
+| InProgress | Completed |
+| InProgress | Failed |
+| InProgress | Cancelled |
+| Blocked | InProgress |
+| Blocked | Failed |
+| Blocked | Cancelled |
+
+A transition to the current state is accepted as a no-op.
+
+A forbidden transition leaves the entity unchanged and returns `false`.
+
+A successful state change updates `modifiedAt`, without allowing the timestamp to move backwards.
+
+Terminal states have no outgoing transitions to other states.
+
+### 4.4 State restoration
+
+`Task::reconstitute()` reconstructs a Task from persisted data.
+
+It validates identity, description, status and timestamp ordering, then restores the supplied state exactly.
+
+It does not execute lifecycle transitions.
+
+This distinction is intentional: reconstructing a previously persisted state is not the same operation as changing the state through the lifecycle.
+
+Consequently, restoration can reconstruct states that would not be reachable through a new lifecycle transition from `Pending`.
+
+### 4.5 Important boundary
+
+`Task::transitionTo()` changes the in-memory entity.
+
+It does not persist the changed entity.
+
+Persistence is a separate operation performed through `TaskRepository::save()`.
+
+The current code does not combine these operations into an application-level transactional lifecycle operation.
+
+## 5. Repository Abstraction
+
+The repository namespace is `adr::repo`.
+
+### 5.1 TaskRepository
+
+`TaskRepository` is an abstract interface with three operations:
+
+- `save(const Task&)`;
+- `get(id)`;
+- `remove(id)`.
+
+Its error types are:
+
+- `RepositoryError`;
+- `StorageError`, which derives from `RepositoryError` (`StorageError : public RepositoryError`).
+
+The repository stores and retrieves complete Task entities.
+
+The abstraction does not expose field-level mutation operations.
+
+The repository is intentionally unaware of the lifecycle rules governing how a Task reached its current state.
+
+### 5.2 Repository semantics
+
+The documented common contract includes:
+
+- full-replacement upsert by Task ID;
+- retrieval of a stored Task as a copy;
+- `std::nullopt` for a missing Task;
+- explicit removal result;
+- preservation of stored fields;
+- no repository-generated timestamps;
+- no implicit lifecycle transitions.
+
+The repository contract is documented in:
+
+`docs/contracts/task-repository-contract.md`
+
+That document records the common guarantees, adapter-specific behavior, verification strategy and remaining findings. Its lifecycle status is Review, pending the applicable approval and conformance process.
+
+## 6. Repository Implementations
+
+### 6.1 InMemoryTaskRepository
+
+Files:
+
+- `src/repo/in_memory_task_repository.hpp`
+- `src/repo/in_memory_task_repository.cpp`
+
+Implementation characteristics:
+
+- stores complete Task copies in an `unordered_map`;
+- uses Task ID as the key;
+- implements full-replacement upsert;
+- returns copies from `get()`;
+- removes records by ID;
+- has no persistence across process termination;
+- does not provide thread-safety.
+
+It has no SQLite or network dependency.
+
+### 6.2 SQLiteTaskRepository
+
+Files:
+
+- `src/repo/sqlite_task_repository.hpp`
+- `src/repo/sqlite_task_repository.cpp`
+
+Implementation characteristics:
+
+- implements the same `TaskRepository` interface;
+- owns a SQLite connection;
+- uses PImpl to keep SQLite types out of its public header;
+- persists Task data;
+- reconstructs Task entities when reading stored records;
+- uses an explicit stable mapping between TaskStatus values and stored integers;
+- maps storage and data-integrity failures to `StorageError`;
+- supports persistence across repository destruction and reopening.
+
+The adapter contains timestamp conversion and range validation for its integer nanosecond representation.
+
+Schema version handling currently supports initialization of a new database at version 1 and accepts version 1. A newer unsupported schema version is rejected.
+
+The adapter does not establish a general thread-safety guarantee.
+
+The exact common and adapter-specific guarantees are defined in `ADR-CONTRACT-001`, not duplicated here.
+
+## 7. Build Structure
+
+The project uses C++20 and CMake.
+
+Current targets:
+
+| Target | Type | Responsibility |
+|---|---|---|
+| `adr_core` | STATIC | Domain implementation |
+| `adr_repo_api` | INTERFACE | Repository abstraction and error types |
+| `adr_repo` | STATIC | InMemory repository |
+| `adr_sqlite_repo` | STATIC | SQLite repository |
+| `adr` | EXECUTABLE | Current application entry point |
+| `adr_tests` | EXECUTABLE | Domain tests |
+| `adr_repo_tests` | EXECUTABLE | InMemory repository tests |
+| `adr_sqlite_repo_tests` | EXECUTABLE | SQLite repository tests |
+
+Dependency relationships:
+
+- `adr_repo_api` re-exports `adr_core` through an INTERFACE dependency.
+- `adr_repo` depends on `adr_repo_api`.
+- `adr_sqlite_repo` depends on `adr_repo_api`.
+- `SQLite::SQLite3` is a PRIVATE dependency of `adr_sqlite_repo`.
+- The `adr` executable currently depends only on `adr_core`.
+- `adr_tests` depends on `adr_core`.
+- `adr_repo_tests` depends on `adr_repo`.
+- `adr_sqlite_repo_tests` depends on `adr_sqlite_repo` and `SQLite::SQLite3`.
+- Neither repository adapter depends on the other.
+
+The `adr_repo_api` target owns the abstraction contract at the CMake architectural level. It is header-only and has no translation unit.
+
+The existing component inventory is:
+
+`docs/architecture/component-boundaries.md`
+
+## 8. Application Entry Point
+
+`src/main.cpp` currently demonstrates:
+
+1. creation of a Task;
+2. transition to `InProgress`;
+3. transition to `Completed`;
+4. rejection of a transition out of a terminal state.
+
+It does not use either repository implementation.
+
+It is not an application-level Task Management service, Orchestrator, agent runtime, or execution manager.
+
+The executable currently demonstrates domain behavior only.
+
+## 9. Test Coverage
+
+### 9.1 Domain tests
+
+`tests/task_test.cpp` covers:
+
+- Task construction;
+- identity and description validation;
+- timestamp ordering;
+- state transitions;
+- exhaustive transition-table behavior;
+- terminal-state behavior;
+- same-state no-op behavior;
+- status string conversion;
+- restoration of all six states;
+- rejection of invalid restored data.
+
+### 9.2 Shared repository contract
+
+`tests/repository_contract.hpp` defines the shared behavior expected of all repository implementations.
+
+The shared suite is executed against both adapters.
+
+It covers common persistence-interface behavior without imposing implementation-specific requirements such as surviving a process restart.
+
+### 9.3 InMemory-specific tests
+
+The InMemory suite runs the shared contract and verifies its behavior at the boundaries of the domain timestamp range.
+
+It does not claim persistence across restart.
+
+### 9.4 SQLite-specific tests
+
+The SQLite suite covers:
+
+- the shared repository contract;
+- persistence across destruction and reopening;
+- preservation of all six statuses;
+- embedded NUL and special characters in stored text;
+- deletion across reopening;
+- corrupt status handling;
+- unsupported future schema versions;
+- invalid database paths;
+- storage write failures;
+- timestamp range boundaries.
+
+### 9.5 Verification records
+
+The repository contract document records a clean build with strict compiler flags, zero compiler warnings, and 3/3 CTest suites passing.
+
+It also records the individual domain test count and repository contract results.
+
+These are historical verification records. They should not be interpreted as a fresh build or test execution for every subsequent repository revision.
+
+## 10. Implemented vs. Not Yet Implemented
+
+The following table is a factual snapshot, not a roadmap.
+
+| Capability | Current state |
+|---|---|
+| Task domain entity | Implemented |
+| Task lifecycle rules | Implemented |
+| Task state restoration | Implemented |
+| Repository abstraction | Implemented |
+| InMemory persistence | Implemented |
+| SQLite persistence | Implemented |
+| Repository contract tests | Implemented |
+| Application-level Task Management | Not implemented |
+| Controlled application-facing Task operations | Not implemented |
+| Application-level lifecycle persistence coordination | Not implemented |
+| Task assignment | Not implemented |
+| Executor registry | Not implemented |
+| Execution coordination | Not implemented |
+| Task dependency management | Not implemented |
+| Parallel execution | Not implemented |
+| Result integration | Not implemented |
+| MCP integration | Not implemented |
+| A2A integration | Not implemented |
+| LLM provider integration | Not implemented |
+| Orchestrator agent | Not implemented |
+| Independent Quality Control execution | Not implemented |
+| Memory and Learning implementation | Not implemented |
+| Owner-facing operational interface | Not implemented |
+
+## 11. Current Architectural Boundary and Known Gap
+
+The most important current implementation gap is between the existing domain/repository layer and future application consumers.
+
+`TaskRepository` is a persistence abstraction, not an application-facing control interface.
+
+The repository accepts a complete Task and saves its state. It does not establish whether that state was reached through a permitted lifecycle transition.
+
+`Task::reconstitute()` can restore any valid stored state, and `TaskRepository::save()` can persist that state.
+
+Therefore, exposing repository operations directly to external actors would allow them to bypass the intended lifecycle control boundary.
+
+The Level 3 architecture now defines Task Management as the architectural element responsible for controlled Task operations and lifecycle management.
+
+That element is not yet implemented.
+
+The future application boundary must mediate permitted operations while preserving the existing separation between:
+
+- Domain — Task model and transition rules;
+- Repository — persistence and retrieval;
+- Task Management — controlled operations and lifecycle management;
+- Orchestrator — intellectual and coordination responsibilities.
+
+This inventory does not prescribe the internal design of Task Management.
+
+## 12. Existing Documentation Map
+
+| Document | Subject |
+|---|---|
+| `README.md` | Project overview, technologies and roadmap |
+| `docs/adr/ADR-001-core-technology.md` | Approved core technology decision |
+| `docs/architecture/ADR-functional-decomposition-level-1-2026-12-05.md` | Level 1 functional architecture |
+| `docs/architecture/adr-level-2-functional-decomposition-manifest.md` | Level 2 functional decomposition |
+| `docs/architecture/adr-level-3-implementation-architecture.md` | Level 3 implementation architecture |
+| `docs/architecture/adr-level-4-detailed-design.md` | Level 4 detailed design |
+| `docs/architecture/component-boundaries.md` | Current repository-layer component boundaries |
+| `docs/contracts/task-repository-contract.md` | TaskRepository contract |
+| `docs/standards/interface-contract-standard.md` | Interface contract standard |
+| `docs/architecture/repository-abstraction-ownership.md` | Repository abstraction ownership decision |
+| `docs/architecture/repository-abstraction-implementation-task.md` | Repository abstraction implementation record |
+| `docs/adr/ADR-open-questions.txt` | Open architectural questions, including the deferred layered-architecture vs. tree-organization debate |
+
+## 13. Maintenance Rule
+
+When adding or changing implementation:
+
+1. Update this inventory if the factual implementation state changes.
+2. Update the relevant component or interface documentation.
+3. Keep implementation facts separate from architectural intent.
+4. Record test coverage separately from untested guarantees.
+5. Do not mark planned functionality as implemented merely because its architectural element or contract has been defined.
+6. Preserve historical implementation records where they explain why the current structure exists.
+
+The inventory should remain concise enough to be useful as a map of the codebase.
+
+It is not intended to replace source code, interface contracts, tests, or architectural documents.
+
+---
+
+**Current implementation summary:**
+
+ADR currently has a working Task domain model and two repository adapters. It does not yet have an application-level task-management control boundary. The next implementation increment is expected to establish that boundary without bypassing or replacing the existing domain and repository responsibilities.
