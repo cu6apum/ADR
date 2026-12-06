@@ -230,9 +230,8 @@ repository-abstraction-ownership.md, and ADR-CONTRACT-001.
 ### 6.2. Elements defined here
 
 These elements carry the responsibilities needed to move beyond the current
-MVP. At Level 3 each element is established in terms of its responsibility,
-boundary, and architectural relationships; the deeper internal design of each
-is deferred. The contracts required for a particular implementation are not necessarily
+MVP. For each element defined here, Level 3 fixes its responsibility, boundary,
+and architectural relationships; deeper internal design is deferred. The contracts required for a particular implementation are not necessarily
 fixed at Level 3; they must be specified and approved before that implementation
 begins, in accordance with ADR-STD-001 (§7.1). This is consistent with the
 Sufficiency Criterion (§3.2): the architecture need only be sufficiently defined
@@ -305,12 +304,11 @@ allocation, matching required competence to the matter verified (Level 2 §3.4).
 
 #### 6.2.4. Task Management
 
-**Responsibility.** Task Management owns the controlled operational management
-of Tasks and their lifecycle. It mediates permitted Task operations between
+**Responsibility.** Task Management is responsible for controlled operations on Task entities and for managing their lifecycle. It mediates permitted Task operations between
 consumers and the Domain and Repository, and ensures that Task domain
 invariants are respected whenever lifecycle operations are performed. It is the
-controlled architectural boundary through which the Orchestrator and other
-authorized actors interact with Task Management.
+controlled boundary through which the Orchestrator and other authorized actors
+perform permitted Task operations.
 
 **Boundary.** The responsibilities involved are separated by ownership:
 
@@ -436,8 +434,8 @@ adr_tests               PRIVATE ─▶ adr_core
 
 ### 8.3. Task Management boundary
 
-Task Management depends on the Domain and the Repository for the Task model,
-state, and persistence. Consumers interact with Task Management only through its
+Task Management depends on the Domain for the Task model and transition rules,
+and on the Repository for persistence and retrieval. Consumers interact with Task Management only through its
 declared boundary. External actors must not bypass Task Management to mutate
 Task state directly through Repository operations. This boundary is expressed at
 the architectural level here; its concrete realization is deferred (see §11).
@@ -549,6 +547,8 @@ or a changed interaction mechanism triggers a return to Level 3 (§5, §12).
 -   The full Execution Management architecture and its remaining
     responsibilities — resource allocation, dependency and parallelism
     management, executor coordination, and results integration (§6.3).
+-   The internal design of Task Management, including its permitted operations
+    and interaction mechanisms (§6.2.4).
 -   The exhaustive authorization matrix and the reporting-policy mechanism
     (Level 1 §5.2, Level 2 §4.3).
 
