@@ -4,7 +4,7 @@
 **Document Version:** 0.1
 **Interface Contract Version:** 0.1
 **Interface:** `adr::app::TaskManagement` *(provisional symbol; concrete namespace and type deferred to Level 4)*
-**Status:** Draft for Owner Review
+**Status:** Owner Review
 **Classification:** Tier 2 — Internal Component Interface *(working classification; rationale and the Tier 2/Tier 3 boundary are discussed in §0)*
 **Governing Standard:** ADR-STD-001 v1.0
 **Scope:** The controlled boundary through which authorized consumers perform permitted Task operations and Task lifecycle transitions.
@@ -160,11 +160,13 @@ The exact C++ type of each result is **provisional** and deferred to Level 4; th
 
 ### 5.1 Preconditions
 
-- `Create`: `id` and `description` satisfy Domain validity (non-empty, not solely whitespace). The common textual limits in §3.1 are **not** a Task Management precondition: inputs within the common limits are accepted by every conforming Repository, and inputs beyond them are passed through to the Repository, which may accept or reject them with `StorageError` (see §3.1).
-- `Transition`: `id` is a well-formed string; `proposedNextStatus` is a valid `TaskStatus`.
-- `Get`: an `id` string is supplied.
+A **valid `id`** is a non-empty string that is not solely whitespace (Domain validity; consistent with ADR-CONTRACT-001 §3.4). This criterion is common to all three operations:
 
-No implementation may silently assume undocumented preconditions (ADR-STD-001 §3.3)
+- `Create`: `id` and `description` are valid (non-empty, not solely whitespace). The common textual limits in §3.1 are **not** a Task Management precondition: inputs within the common limits are accepted by every conforming Repository, and inputs beyond them are passed through to the Repository, which may accept or reject them with `StorageError` (see §3.1).
+- `Transition`: `id` is valid; `proposedNextStatus` is a valid `TaskStatus`.
+- `Get`: `id` is valid.
+
+An empty or whitespace-only `id` is invalid input (error category 1 in §6.2) at any of the three operations and is rejected before any Repository access. No implementation may silently assume undocumented preconditions (ADR-STD-001 §3.3)
 
 ### 5.2 Invariants (the controlled-boundary guarantees)
 
@@ -175,17 +177,34 @@ No implementation may silently assume undocumented preconditions (ADR-STD-001 §
 5. **Control is not a decision.** Task Management reports whether a transition is permitted; it never advises, recommends, ranks, or decides whether a transition should occur. The engineering decision remains with the consumer (the Orchestrator).
 6. **Invariant preservation.** Task domain invariants hold after every operation and on every read-back.
 
-## 6. Error semantics
+## 6. Results and error semantics
 
-Maps to ADR-STD-001 §3.4 and reuses the Repository error taxonomy (`RepositoryError` / `StorageError`, ADR-CONTRACT-001 §5). Implementations must not silently convert one category into another.
+This contract distinguishes two dimensions that must not be conflated:
 
-1. **Expected business outcomes — not errors.** `Get` of a missing Task → not-found outcome. `Transition` that is not permitted → not-permitted outcome.
-2. **Invalid input / violated preconditions.** Malformed `id`, or a `proposedNextStatus` that is not a valid `TaskStatus`. Rejected before any write, with a clear contract error.
-3. **Domain rule violations.** A transition that the Domain rules do not permit from the current stored state. Distinguishable from all other outcomes; leaves state unchanged.
-4. **Infrastructure / operational failures.** Repository open/read/write/schema failures, surfaced as `StorageError` (a subclass of `RepositoryError`).
-5. **Unexpected programming errors.** Internal defects; not normal outcomes; never masked as a normal result.
+- **Operation results** — the observable outcome returned by an operation call. These are normal outcomes, never errors.
+- **Error categories** — failures in the ADR-STD-001 §3.4 sense that cause an operation to throw. They reuse the Repository error taxonomy (`RepositoryError` / `StorageError`, ADR-CONTRACT-001 §5).
 
-An error MUST NOT be reported as a successful `Applied` result. A `NotPermitted` result MUST NOT be reported as an error of category 4.
+### 6.1 Operation results
+
+Every operation returns exactly one of the following normal results:
+
+- `Created` (`Create`) — the new Task was persisted.
+- `Conflict` (`Create`) — a Task with that `id` already exists; the existing record is left unchanged.
+- `Found` (`Get`) — a copy of the current Task.
+- `NotFound` (`Get`, `Transition`) — no Task has the given `id`.
+- `Applied` (`Transition`) — the transition was permitted and persisted.
+- `NotPermitted` (`Transition`) — the Domain rules did not permit the requested transition from the current stored state; the stored state is unchanged.
+
+`Conflict` and `NotPermitted` are normal results, not errors. `NotPermitted` reports that the Domain disallowed the requested transition; the *reason* for that result is a Domain rule violation (error category 2 below), but the result itself is normal and is never surfaced as an exception.
+
+### 6.2 Error categories
+
+1. **Invalid input / violated preconditions.** Malformed `id`, or a `proposedNextStatus` that is not a valid `TaskStatus`. Rejected before any write, with a clear contract error.
+2. **Domain rule violations.** The reason a `Transition` returns `NotPermitted`: the Domain rules do not permit the transition from the current stored state. This reason is expressed through the `NotPermitted` result (§6.1), not through an exception.
+3. **Infrastructure / operational failures.** Repository open/read/write/schema failures, surfaced as `StorageError` (a subclass of `RepositoryError`).
+4. **Unexpected programming errors.** Internal defects; not normal outcomes; never masked as a normal result.
+
+An error MUST NOT be reported as a successful operation result, and a `NotPermitted` result MUST NOT be reported as an infrastructure failure (error category 3).
 
 ## 7. Side effects and guarantees
 
@@ -209,7 +228,9 @@ Neither the Domain nor the Repository adapters provide thread-safety; concurrent
 
 ### 7.5 Idempotency
 
-`Create` is not idempotent: a second call for an existing `id` returns a conflict and changes no state. `Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state**: applying the same proposed status more than once converges to the same state as applying it once, because the second and subsequent applications are same-state no-ops (see §4.3). It is therefore not correct to call `Transition` 'non-idempotent in general'; its state effect is idempotent for a fixed proposed status.
+`Create` is not idempotent: a second call for an existing `id` returns a conflict and changes no state.
+
+`Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state, when applied repeatedly without an intervening state change**: the second and subsequent applications are same-state no-ops (see §4.3), so repeated application converges to the same state as a single application. This is a claim about the resulting Task state only. It is **not** a claim that every call returns the same result — the first application may return `Applied` while later ones return `NotPermitted` — and it is **not** a guarantee when other operations change the Task state between calls.
 
 ## 8. Independence from engineering authority and from other state
 
@@ -296,4 +317,4 @@ Establishing the concrete boundary is a Level 4 task and is a precondition for a
 
 ---
 
-*Draft for Owner Review — submitted for Project Owner approval and conformance verification (ADR-STD-001 §6, §10.1).*
+*Owner Review — submitted for Project Owner approval and conformance verification (ADR-STD-001 §6, §10.1).*
