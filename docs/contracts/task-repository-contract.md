@@ -4,7 +4,7 @@
 **Interface:** `adr::repo::TaskRepository`
 **Classification:** Tier 2 — internal component interface (per ADR-STD-001 §9)
 **Version:** 0.1
-**Status:** **Review.** Awaiting Project Owner approval and conformance verification (ADR-STD-001 §6, §10.1).
+**Status:** **Approved.**
 **Standard:** Applies ADR-STD-001 v1.0.
 **Scope:** The common contract shared by all interchangeable implementations (`adr::repo::InMemoryTaskRepository`, `adr::repo::SQLiteTaskRepository`). Adapter-specific behavior is explicitly separated in §8.
 
@@ -352,4 +352,4 @@ Assert that a fresh InMemory repository does not see a task saved by a destroyed
 
 ---
 
-*Review — submitted for Project Owner approval and conformance verification.*
+*Project Owner approved.*
