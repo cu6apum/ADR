@@ -17,19 +17,20 @@ add_library(adr_core STATIC
     src/core/task.cpp
 )
 target_include_directories(adr_core PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
 )
 target_compile_features(adr_core PUBLIC cxx_std_20)
 
 # Абстракция репозитория: контракт и типы ошибок (header-only, без
 # единиц трансляции). Отдельная INTERFACE-цель фиксирует владение абстракцией
 # независимо от конкретной реализации — ни InMemory, ни SQLite её не владеют.
-# Повторно использует уже открытый adr_core путь ${src} и переэкспортирует
-# зависимость от домена через INTERFACE — без изменения include-директив и
-# физической структуры заголовков.
+# Объявляет собственный корень включений ${src}/repo и переэкспортирует
+# зависимость от домена через INTERFACE. Корень включений приведён в
+# соответствие с границей компонента (M1); физическая структура заголовков
+# не изменена.
 add_library(adr_repo_api INTERFACE)
 target_include_directories(adr_repo_api INTERFACE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/repo)
 target_link_libraries(adr_repo_api INTERFACE adr_core)
 target_compile_features(adr_repo_api INTERFACE cxx_std_20)
 

@@ -22,12 +22,16 @@ It is **not** an implementation: it contains no code and no translation unit. Bo
 concrete adapters (`adr_repo`, `adr_sqlite_repo`) depend on it independently; neither
 adapter depends on the other.
 
-The boundary is the include root `${src}` (shared with `adr_core`). Because the
-codebase uses `core/...` and `repo/...` include prefixes, the abstraction header is
-reachable through `${src}`. The declared dependency edge (see below) expresses
-ownership and intent; the include root itself is unchanged and is intentionally not
-mechanically narrowed in this task (a possible include-style refactor is documented
-separately and is not part of this decision).
+The directly declared include roots are narrowed to the corresponding source
+subdirectories: `${src}/core` for `adr_core` and `${src}/repo` for `adr_repo_api`.
+Other targets receive the required roots transitively through their declared
+dependencies. The abstraction header is reachable through `${src}/repo`; the remaining
+adapter-header exposure is described below.
+
+**Residual limitation.** `${src}/repo` still contains the abstraction header **and**
+both adapter headers, so a target that links `adr_repo_api` can still reach the adapter
+headers. This is **consciously deferred isolation, not an achieved goal**; adapter-to-
+adapter header isolation remains open and is not provided by the current roots.
 
 ## Dependency graph
 
@@ -60,7 +64,8 @@ Edge semantics (verified via `cmake --graphviz`):
 - The abstraction is owned by `adr_repo_api`, not by either implementer.
 - `SQLite::SQLite3` is private to `adr_sqlite_repo`.
 - The `adr` application does not depend on `adr_repo_api` or either adapter.
-- Include directives and the physical header layout are unchanged.
+- Physical header layout remains unchanged. Headers are not moved.
+- Include-root configuration and include directives are intentionally changed under M1. Include paths now correspond to component boundaries.
 
 ## Related
 

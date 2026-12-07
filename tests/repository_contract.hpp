@@ -8,8 +8,8 @@
 // отличается по реализации (тип ошибки, устойчивость к перезапуску), вынесено
 // в отдельные файлы тестов, а не в этот контракт.
 
-#include "core/task.hpp"
-#include "repo/task_repository.hpp"
+#include "task.hpp"
+#include "task_repository.hpp"
 
 #include <chrono>
 #include <cstdint>

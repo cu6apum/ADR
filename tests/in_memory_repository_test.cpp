@@ -4,7 +4,7 @@
 // памяти и умирает с репозитором — это не часть общего контракта (общий
 // контракт не проверяет устойчивость к перезапуску, этодело SQLite-теста).
 
-#include "repo/in_memory_task_repository.hpp"
+#include "in_memory_task_repository.hpp"
 #include "repository_contract.hpp"
 
 #include <iostream>

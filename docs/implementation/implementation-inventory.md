@@ -285,6 +285,23 @@ Dependency relationships:
 
 The `adr_repo_api` target owns the abstraction contract at the CMake architectural level. It is header-only and has no translation unit.
 
+### 7.1 Include roots
+
+Roots are distinguished below between those **directly declared** on the target and those **received transitively** through target dependencies.
+
+| Target | Directly declared | Received transitively |
+|---|---|---|
+| `adr_core` | `src/core` | — |
+| `adr_repo_api` | `src/repo` | `src/core`, via `adr_core` |
+| `adr_repo` | none | `src/repo` and `src/core`, via `adr_repo_api` |
+| `adr_sqlite_repo` | none | `src/repo` and `src/core`, via `adr_repo_api` |
+| `adr` | none | `src/core`, via `adr_core` |
+| `adr_tests` | none | `src/core`, via `adr_core` |
+| `adr_repo_tests` | none | `src/repo` and `src/core`, via `adr_repo` → `adr_repo_api` |
+| `adr_sqlite_repo_tests` | none | `src/repo` and `src/core`, via `adr_sqlite_repo` → `adr_repo_api` |
+
+`adr_repo_api` re-exports `src/core` through its INTERFACE dependency on `adr_core`, so its consumers receive both roots. The two adapters **share** `src/repo` with `adr_repo_api`; the root is not unique to either adapter. The abstraction header and both adapter headers therefore still sit in a single include root — consciously deferred isolation, not an achieved goal. See the residual limitation recorded in `docs/architecture/component-boundaries.md`.
+
 The existing component inventory is:
 
 `docs/architecture/component-boundaries.md`

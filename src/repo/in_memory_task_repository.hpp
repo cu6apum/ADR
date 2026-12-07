@@ -1,6 +1,6 @@
 #pragma once
 
-#include "repo/task_repository.hpp"
+#include "task_repository.hpp"
 
 #include <optional>
 #include <string>

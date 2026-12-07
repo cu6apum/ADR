@@ -6,8 +6,8 @@
 // Базы хранятся во временных каталогах и гарантированно удаляются (RAII),
 // даже при сбое — поэтому имена не статические и не сталкиваются между runs.
 
-#include "repo/sqlite_task_repository.hpp"
-#include "core/task.hpp"
+#include "sqlite_task_repository.hpp"
+#include "task.hpp"
 #include "repository_contract.hpp"
 
 #include <sqlite3.h>

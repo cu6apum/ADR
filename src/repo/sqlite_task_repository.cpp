@@ -1,5 +1,5 @@
-#include "repo/sqlite_task_repository.hpp"
-#include "core/task.hpp"
+#include "sqlite_task_repository.hpp"
+#include "task.hpp"
 
 #include <sqlite3.h>
 
