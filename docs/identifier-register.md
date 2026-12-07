@@ -134,10 +134,9 @@ of the document's content.
 
 ---
 
-## Known naming inconsistencies (recorded, not fixed)
+## Known naming inconsistencies
 
-These are recorded so that they are visible. Fixing them is a separate decision
-and would change paths referenced by other documents.
+These are recorded so that they are visible.
 
 | Observation | Detail |
 |---|---|
@@ -146,6 +145,26 @@ and would change paths referenced by other documents.
 | Proposal filenames carry no number | `ARCH-PROPOSAL-006` and `007` live in descriptively named files |
 | `ADR-001` is written in Russian | while the majority of `docs/` records are in English |
 | Directory structure is unsettled | the Project Owner has noted that `docs/` will be reorganised later |
+
+### Planned resolution (Owner direction, 2026-12-07)
+
+The Project Owner has confirmed that **the inconsistencies above are to be fixed
+when the `docs/` directory structure is reorganised** — not merely moved.
+
+That work must therefore, in a single change:
+
+1. reorganise the directory structure;
+2. resolve the inconsistencies listed above;
+3. update every path in this register, verifying each against the filesystem
+   rather than assuming it;
+4. update cross-references in other documents — `docs/bookmarks.md` carries a
+   canonical-paths list, and `docs/architecture/component-boundaries.md` links to
+   the ownership and task records;
+5. record this register's own new path, since other documents will refer to it.
+
+Do not split steps 1 and 2 across separate changes: moving files without fixing
+the names would leave the inconsistencies recorded here still open, and fixing
+the names separately would move the register twice.
 
 ---
 
