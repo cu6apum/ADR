@@ -311,9 +311,9 @@ Establishing the concrete boundary is a Level 4 task and is a precondition for a
 
 ## 13. Object ownership and lifetime
 
-- `Create`, `Get`, and `Transition` take their inputs by value — `id` for every operation, `description` for `Create`, and `proposedNextStatus` for `Transition` — and return `Task` **copies** by value. Task Management neither borrows nor retains anything across a call, and no operation accepts a `Task` from the caller (consistent with ADR-CONTRACT-001 §6.1).
+- `Create`, `Get`, and `Transition` take their inputs by value — `id` for every operation, `description` for `Create`, and `proposedNextStatus` for `Transition` — and return `Task` **copies** by value. Task Management neither borrows nor retains caller-owned input data across a call, and no operation accepts a `Task` from the caller (consistent with ADR-CONTRACT-001 §6.1).
 - The caller owns the returned copy; Task Management retains ownership of its own stored copy. Mutating a returned copy does not change stored state.
-- No operation exposes or transfers ownership of internal storage. Lifetime is per-call: nothing is held open, and no resource outlives the call that produced it.
+- No operation exposes or transfers ownership of internal storage. No caller-owned resource is retained or transferred.
 
 ## 14. Compatibility and versioning
 
