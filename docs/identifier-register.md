@@ -149,14 +149,48 @@ and would change paths referenced by other documents.
 
 ---
 
-## Identifiers referenced but not registered
+## Unresolved reference: `Task NNN`
 
-| Reference | Where | Why it is not registered here |
+**Status: unresolved.** Investigated 2026-12-07 at the Owner's direction. The
+origin of these numbers is **not established**, and no numbering system has been
+reconstructed after the fact.
+
+### What was found
+
+The numbers appear in two places, and in neither is the scheme defined.
+
+| Reference | Where | Form |
 |---|---|---|
-| `Task 006`, `Task 007` | `docs/architecture/repository-abstraction-ownership.md`, `docs/architecture/repository-abstraction-implementation-task.md` | These numbers have **no definition anywhere in the repository**. No document states what system allocates them or what they denote. They are recorded here only so the gap is visible; they are **not** adopted as an ADR identifier family. |
+| `Task 006`, `Task 007` | `docs/architecture/repository-abstraction-ownership.md`, `docs/architecture/repository-abstraction-implementation-task.md` | prose in the documents; they denote the work that introduced `adr_repo_api` |
+| `Task 003`, `Task 004`, `task 008`, `Task 008C`, `Task 008D` | commit messages `ccd6cc0`, `9d462ca`, `5e17312`, `2454c1e`, `31f6421` (2026-12-01 to 2026-12-03) | commit subjects only |
 
-This needs an Owner decision: either these numbers refer to an external tracker
-and should say so, or they are an unregistered family that requires one.
+### What was checked
+
+- **Repository text.** No document, skill, or configuration file states what
+  allocates these numbers or what a task denotes.
+- **Git history.** No notes, no tags. The numbers surface only in commit subjects
+  and in document prose.
+- **External tracker.** The remote `https://github.com/cu6apum/ADR` is public and
+  has Issues enabled, but the tracker holds **no content**: zero issues of any
+  state, zero milestones, zero pull requests. It is therefore not the source.
+
+### Gaps that rule out a simple sequence
+
+- `001`, `002`, and `005` appear nowhere.
+- `008` carries sub-letters `C` and `D`, but `A` and `B` appear nowhere.
+- `006` and `007` are described as implementation work, yet no commit subject
+  carries those numbers.
+
+The numbering is therefore **incomplete and internally unexplained**, not merely
+undocumented.
+
+### Consequence
+
+These numbers are **not** adopted as an ADR identifier family and are **not**
+entered in the allocation tables above. They are recorded here so the gap stays
+visible and so that no future document treats `Task 006` as a defined reference.
+
+Any future use of this scheme would require the Owner to define it explicitly.
 
 ---
 
