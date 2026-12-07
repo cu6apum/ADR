@@ -15,3 +15,7 @@
 *.sqlite
 *.sqlite3
 *.db
+
+# Local agent context and continuity notes (do not commit; not needed publicly)
+/AGENTS.md
+/docs/bookmarks.md
