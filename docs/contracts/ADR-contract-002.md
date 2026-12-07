@@ -89,8 +89,8 @@ The Stored Object Reference MUST NOT expose backend-specific storage details.
 
 **Input:**
 - stored object content;
-- optional Logical Stored Object Reference, when creating a new version;
-- optional reference to the source version from which the new version was derived;
+- optional Logical Stored Object Reference, to add the new version to an existing Logical Stored Object;
+- optional reference to a Stored Object Version designated by the caller as the source of the new version;
 - optional descriptive metadata.
 
 **Successful result:**
@@ -98,13 +98,15 @@ The Stored Object Reference MUST NOT expose backend-specific storage details.
 - Stored Object Reference for the newly stored version;
 - confirmation of successful persistence.
 
-If no Logical Stored Object Reference is supplied, a new Logical Stored Object is created.
+If no Logical Stored Object Reference is supplied, a new Logical Stored Object is created. The caller MAY designate an existing Stored Object Version as the source for its first version.
 
 If an existing Logical Stored Object Reference is supplied, a new immutable version is created within that Logical Stored Object.
 
-If a source version reference is supplied, it MUST identify an existing version belonging to the specified Logical Stored Object.
+If a source version reference is supplied, it MUST identify an existing Stored Object Version. The source version need not belong to the Logical Stored Object the new version is added to or created within.
 
 Creating a new version MUST NOT modify the source version.
+
+A source version reference expresses the caller's designation of a source. The provider verifies only that it resolves to an existing Stored Object Version, and does not establish, record, or maintain a provenance model, a derivation graph, or a derivation relationship between stored objects.
 
 The provider MUST NOT determine whether a new version supersedes, replaces, or is preferred over another version.
 
@@ -207,7 +209,6 @@ The provider MUST distinguish at least:
 
 - invalid input;
 - Logical Stored Object or Stored Object Version not found;
-- invalid version relationship;
 - storage or retrieval failure;
 - integrity verification failure.
 
