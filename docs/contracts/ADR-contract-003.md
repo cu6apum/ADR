@@ -230,7 +230,7 @@ Neither the Domain nor the Repository adapters provide thread-safety; concurrent
 
 `Create` is not idempotent: a second call for an existing `id` returns a conflict and changes no state.
 
-`Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state, when applied repeatedly without an intervening state change**: the second and subsequent applications are same-state no-ops (see §4.3), so repeated application converges to the same state as a single application. This is a claim about the resulting Task state only. It is **not** a claim that every call returns the same result — the first application may return `Applied` while later ones return `NotPermitted` — and it is **not** a guarantee when other operations change the Task state between calls.
+`Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state, when applied repeatedly without an intervening state change**: the second and subsequent applications are same-state no-ops (see §4.3), so repeated application converges to the same state as a single application. This is a claim about the resulting Task state only. It is **not** a claim that every call returns the same result — the first application may return `Applied` while later ones return `Applied` — and it is **not** a guarantee when other operations change the Task state between calls.
 
 ## 8. Independence from engineering authority and from other state
 
@@ -265,7 +265,7 @@ Applicable verification includes:
 - **Controlled-boundary tests:** no operation persists an arbitrary caller-constructed `Task`; only `Create` and `Transition` change persisted state; there is no raw `save` operation.
 - **Control-is-not-a-decision tests:** no operation returns a recommendation, suggestion, or ranking; `Transition` returns only admissibility.
 - **Restore-vs-lifecycle test:** no operation lets a consumer restore arbitrary state through a `reconstitute`-like path; `reconstitute` is not exposed.
-- **Error-semantics tests:** the five categories (§6) are distinguishable; a `NotPermitted` result is never an infrastructure error, and an infrastructure failure is never reported as `Applied`.
+- **Error-semantics tests:** the four categories (§6) are distinguishable; a `NotPermitted` result is never an infrastructure error, and an infrastructure failure is never reported as `Applied`.
 - **Atomicity/exception-safety tests:** a failure leaves prior stored state unchanged (strong guarantee).
 - **Independence tests:** a Task state change does not alter Stored Objects or interaction-thread state.
 
