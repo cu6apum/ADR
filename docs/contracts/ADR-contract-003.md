@@ -1,0 +1,299 @@
+# ADR-CONTRACT-003 — Task Management Interface Contract
+
+**Document ID:** ADR-CONTRACT-003
+**Document Version:** 0.1
+**Interface Contract Version:** 0.1
+**Interface:** `adr::app::TaskManagement` *(provisional symbol; concrete namespace and type deferred to Level 4)*
+**Status:** Draft for Owner Review
+**Classification:** Tier 2 — Internal Component Interface *(working classification; rationale and the Tier 2/Tier 3 boundary are discussed in §0)*
+**Governing Standard:** ADR-STD-001 v1.0
+**Scope:** The controlled boundary through which authorized consumers perform permitted Task operations and Task lifecycle transitions.
+
+> This contract specifies *what* the Task Management boundary guarantees to its consumers. It does not change, extend, or redefine the Task Repository contract (ADR-CONTRACT-001), the Domain model (`adr::core::Task`), or the Level 3 architectural element. It does not fix the internal design of Task Management.
+
+---
+
+## 0. Classification rationale (Tier 2 working classification)
+
+Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning component* for use by authorized external components or integrations; a **Tier 2** interface is an internal component interface between a producer and its consumers *within* the architecture.
+
+The working classification is **Tier 2**: this interface is an internal component interface consumed within the ADR architecture by the Orchestrator and other authorized actors, in the same way ADR-CONTRACT-001 is Tier 2. It is **not** exposed to external integrations, processes, or protocols at this stage. Whether it is instead exposed beyond the ADR process (for example, through a protocol adapter to an external host) is a component-boundary question fixed at Level 4; if it is, the interface is reclassified to **Tier 3** (externally exposed) at that point. This determination does **not** presume the software component boundary of §2.2 — role separation is not proof of a separate software component. The classification is submitted for Project Owner confirmation (ADR-STD-001 §10.1). Regardless of tier, the specification depth here is proportionate to the criticalness, complexity, and blast radius of a controlled-lifecycle boundary (ADR-STD-001 §9), and it does **not** add responsibilities beyond those fixed at Level 3 §6.2.4. The mandatory guarantees in §2, §4, §6, §7, and §8 remain binding.
+
+## 1. Purpose and terminology
+
+### 1.1 Purpose
+
+This contract defines the controlled boundary through which authorized consumers may observe and change Task state.
+
+Task Management mediates permitted Task operations between consumers and the Domain and Repository. It ensures that Task domain invariants are respected whenever a lifecycle operation is performed, and that no consumer can persist arbitrary Task state by bypassing that boundary.
+
+### 1.2 Terminology
+
+- **Consumer.** Any authorized actor (the Orchestrator, or another authorized component) that invokes Task Management through its declared boundary. A consumer is *not* authorized to bypass this boundary and drive the Repository directly.
+- **Permitted operation.** A Task operation whose admissibility is checked against the Domain transition rules before the Repository writes. Only permitted operations change persisted Task state.
+- **Admissibility.** Whether a requested transition conforms to the Domain's permitted-transition table. Admissibility is a yes/no fact about the Domain rules; it is not a recommendation.
+- **Engineering decision.** The choice of *what* the next Task state should be, or *whether* a transition should occur. This belongs to the Orchestrator's intellectual responsibility (Level 2). Task Management never makes it.
+
+## 2. Responsibility and boundary
+
+### 2.1 Responsibility
+
+Task Management is responsible for:
+
+- exposing the controlled boundary through which consumers perform permitted Task operations;
+- mediating every persisted Task state change between the consumer and the Domain and Repository;
+- ensuring each requested transition is checked by the Domain before the Repository writes;
+- persisting only the result of a permitted operation;
+- preserving Task domain invariants on every state change and on every read-back.
+
+### 2.2 Boundary by ownership
+
+The responsibilities are separated by ownership (Level 3 §6.2.4):
+
+- the **Domain** (`adr::core`) owns the Task model, its valid states, and the transition rules;
+- the **Repository** (ADR-CONTRACT-001) owns persistence and retrieval;
+- **Task Management** owns controlled operations and lifecycle management.
+
+This separation is between **architectural responsibilities**, not between software components. A functional or responsibility boundary does not, by itself, prove or require a separate software component, library, or process (ADR-STD-001 §2, and the ADR principle that functional areas are not mechanically mapped to software components). Whether these responsibilities are realized as one or several software components is a Level 4 decision.
+
+### 2.3 Explicit exclusions (what Task Management does NOT do)
+
+Task Management does **not**:
+
+- expose any raw `save`/`persist` operation to consumers;
+- accept, validate, or persist an arbitrary caller-constructed `Task` state;
+- decide *whether* a transition should occur or *what* the next state should be;
+- advise, recommend, or rank possible next states;
+- assign executors, dependencies, or resources;
+- make engineering decisions on behalf of the Orchestrator;
+- perform independent quality assessment;
+- own or alter Stored Object, interaction-thread, or provenance state.
+
+### 2.4 The Repository is an internal dependency, not a consumer-facing interface
+
+The Task Repository is an internal dependency of Task Management. Consumers interact with Task Management only through the boundary defined here. No consumer is authorized to drive `TaskRepository::save`/`get`/`remove` directly to change managed Task state. Exposing direct repository mutation to consumers would defeat the boundary this contract establishes (Level 3 §8.3) and is out of scope.
+
+This single-writer, through-Task-Management boundary **must be ensured structurally, not merely by the text of this contract**: the component inventory and the CMake dependency graph must make the Repository an internal dependency of the Task Management component rather than a symbol consumers may link against (ADR-STD-001 §2, and the `adr_repo_api` ownership pattern of ADR-CONTRACT-001 §10.1). How that structural enforcement is realized — the concrete component boundary, its declared dependencies, and the CMake edges — is a Level 4 task (see §12); this contract states the requirement and defers its structural realization.
+
+## 3. State model (delegated to the Domain)
+
+Task states, valid states, and the permitted-transition table belong to the Domain (`adr::core::TaskStatus`, `adr::core::kAllowedTransitions`, `adr::core::Task::transitionTo`). This contract does not restate or alter them.
+
+Task Management treats the transition rules as authoritative and external to itself: it checks a requested transition against the Domain rules; it does not implement, extend, or override them. If the Domain table changes, admissibility changes accordingly without any change to this contract's responsibilities.
+
+`Task::reconstitute()` is a **restore mechanism** used internally to reconstruct a stored Task for observation. It is **not** an operation exposed to consumers, and it is **not** a means to bypass the lifecycle. No operation of Task Management lets a consumer construct arbitrary state through a `reconstitute`-like path and persist it.
+
+### 3.1 Input ranges and textual limits
+
+`id` and `description` are subject to the textual limits defined by ADR-CONTRACT-001 §3.4: an `id` of at most **4096 bytes** and a `description` of at most **1 MiB (1,048,576 bytes)**. Every conforming Repository accepts fields within these common limits. For fields outside the common range, behavior is adapter-specific: the Repository may accept or reject the write, and if it rejects, reports `StorageError` rather than silently round, truncate, or partially store it (ADR-CONTRACT-001 §3.4). Task Management does not itself treat inputs outside the common limits as a contract-level error; it passes them through to the Repository (§5.1), does not impose tighter limits of its own, and does not silently accept and store values that the selected adapter rejects.
+
+## 4. Operations
+
+The permitted operations are `Create`, `Get`, and `Transition`. Each is a controlled operation; none is a direct repository write.
+
+### 4.1 `Create`
+
+**Purpose.** Introduce a new Task into the lifecycle in the initial `Pending` state.
+
+**Input.** `id` and `description`, each non-empty and not solely whitespace (Domain validity).
+
+**Result.** One of two outcomes:
+- `Created`: the created `Task` copy in `Pending`, with `createdAt` and `modifiedAt` set by the Domain.
+- `Conflict`: the existing `Task` copy, with the record left unchanged — no overwrite, even though the Repository `save` is an upsert.
+
+**Behavior.** Reads the current Task through the Repository. If a Task with that `id` already exists, returns `Conflict`. Otherwise, constructs the Task in `Pending` through the Domain and persists it through the Repository exactly once.
+
+**Exclusions.** Does not set any status other than `Pending`; does not assign resources or make engineering decisions.
+
+### 4.2 `Get`
+
+**Purpose.** Observe the current state of a Task.
+
+**Input.** `id`.
+
+**Result.** One of two outcomes:
+- `Found`: a copy of the current `Task`.
+- `NotFound`: an indication that no Task has the given `id`.
+
+**Guarantees.** Never throws because a record is absent (consistent with ADR-CONTRACT-001 §3.2). Returns a copy: mutating it does not change stored state. `Get` does not change state and does not validate or permit any transition.
+
+### 4.3 `Transition`
+
+**Purpose.** Change a Task to a proposed next state, subject to Domain validation. This is the core controlled lifecycle operation.
+
+**Input.**
+- `id`;
+- `proposedNextStatus` — a valid `TaskStatus` proposed by the consumer.
+
+The caller proposes the next state. Task Management does **not** decide whether the transition should occur; it only checks admissibility. Supplying a proposed status is the consumer expressing intent, not Task Management expressing a recommendation.
+
+**Behavior.**
+1. Read the current Task through the Repository.
+2. If no Task has that `id`, return the not-found outcome. A missing Task is a normal outcome of this operation, not a precondition violation.
+3. Apply the requested transition to the retrieved copy through the Domain entity's own `transitionTo(proposedNextStatus)`, which is the single source of truth for both admissibility and state application. Task Management does not re-derive the transition rules through a separate table or check; it delegates to the Domain so the result cannot diverge from Domain semantics. A caller-supplied "from" state is not accepted; the check is against the current stored status only.
+4. `transitionTo` returns `true` when the transition is permitted — including a transition to the same state, which is a successful no-op that leaves `modifiedAt` unchanged — and `false` when it is forbidden (for example, out of a terminal state). If `true`, persist the resulting Task through the Repository exactly once. If `false`, leave stored state unchanged and return the not-permitted outcome.
+
+**Successful result (`Applied`).** The `Task` after the transition, with the Domain-managed `modifiedAt`. For a same-state transition the returned `Task` equals the current one (no-op).
+
+**Not-permitted result.** Identifies the `currentStatus` and the `proposedNextStatus`; stored state is unchanged.
+
+**Not-found result.** Identifies that no Task has the given `id`; a normal, non-error outcome.
+
+**Precondition.** `id` is a well-formed string; `proposedNextStatus` is a valid `TaskStatus`. The existence of the Task is not a precondition — its absence yields the not-found outcome.
+
+**Postcondition.** On `Applied`, the current state equals `proposedNextStatus` (or is unchanged for a same-state no-op); on any other outcome, the stored state is unchanged.
+
+**Exception safety.** Strong — on any failure the prior stored state is fully preserved (ADR-CONTRACT-001 §6.2/§6.3).
+
+This operation enforces the controlled boundary: the Domain checks the transition (§2.1), the Repository writes only the result of a permitted operation (§2.1), and Task Management reports admissibility only — it never advises or decides whether the transition should occur (§2.3, §1.2).
+
+### 4.4 Result shape (observable semantics)
+
+The result of each operation is a value that identifies a **kind** and carries the relevant observable payload:
+- `Create`: `Created` (the created `Task` copy) or `Conflict` (the existing `Task` copy).
+- `Get`: `Found` (the current `Task` copy) or `NotFound`.
+- `Transition`: `Applied` (the updated `Task` copy), `NotPermitted` (the `currentStatus` and `proposedNextStatus`), or `NotFound`.
+
+The exact C++ type of each result is **provisional** and deferred to Level 4; the observable semantics above are binding.
+
+## 5. Preconditions, postconditions, and invariants
+
+### 5.1 Preconditions
+
+- `Create`: `id` and `description` satisfy Domain validity (non-empty, not solely whitespace). The common textual limits in §3.1 are **not** a Task Management precondition: inputs within the common limits are accepted by every conforming Repository, and inputs beyond them are passed through to the Repository, which may accept or reject them with `StorageError` (see §3.1).
+- `Transition`: `id` is a well-formed string; `proposedNextStatus` is a valid `TaskStatus`.
+- `Get`: an `id` string is supplied.
+
+No implementation may silently assume undocumented preconditions (ADR-STD-001 §3.3)
+
+### 5.2 Invariants (the controlled-boundary guarantees)
+
+1. **No arbitrary direct save.** No operation exposes a raw repository write. The only operations that change persisted Task state are `Create` and `Transition`.
+2. **Domain-checked transitions.** Every requested transition is checked against the Domain rules against the current stored state before any write.
+3. **Authorized writes only.** The Repository is written only as the result of a permitted `Create` or `Transition`.
+4. **`reconstitute` is restore, not a shortcut.** `Task::reconstitute()` is used internally only to reconstruct stored state for observation; no operation lets a consumer persist arbitrary state through a `reconstitute`-like path.
+5. **Control is not a decision.** Task Management reports whether a transition is permitted; it never advises, recommends, ranks, or decides whether a transition should occur. The engineering decision remains with the consumer (the Orchestrator).
+6. **Invariant preservation.** Task domain invariants hold after every operation and on every read-back.
+
+## 6. Error semantics
+
+Maps to ADR-STD-001 §3.4 and reuses the Repository error taxonomy (`RepositoryError` / `StorageError`, ADR-CONTRACT-001 §5). Implementations must not silently convert one category into another.
+
+1. **Expected business outcomes — not errors.** `Get` of a missing Task → not-found outcome. `Transition` that is not permitted → not-permitted outcome.
+2. **Invalid input / violated preconditions.** Malformed `id`, or a `proposedNextStatus` that is not a valid `TaskStatus`. Rejected before any write, with a clear contract error.
+3. **Domain rule violations.** A transition that the Domain rules do not permit from the current stored state. Distinguishable from all other outcomes; leaves state unchanged.
+4. **Infrastructure / operational failures.** Repository open/read/write/schema failures, surfaced as `StorageError` (a subclass of `RepositoryError`).
+5. **Unexpected programming errors.** Internal defects; not normal outcomes; never masked as a normal result.
+
+An error MUST NOT be reported as a successful `Applied` result. A `NotPermitted` result MUST NOT be reported as an error of category 4.
+
+## 7. Side effects and guarantees
+
+### 7.1 Exception safety and atomicity, per operation
+
+- **`Create`:** strong. On any failure the prior repository state is fully preserved and no record is created; a conflict on an existing `id` leaves the existing record unchanged.
+- **`Get`:** non-mutating. It never changes logical repository contents; on an infrastructure failure it throws and returns no half-read Task.
+- **`Transition`:** strong. The Domain check runs on a copy obtained from `Get`; the Repository is written at most once, and the Repository's strong guarantee (ADR-CONTRACT-001 §6.2/§6.3) preserves the prior state on failure. A non-success outcome leaves stored state unchanged.
+
+### 7.2 Persistence and adapter-specific durability
+
+A successful `Create` or `Transition` writes the resulting Task through the configured Repository adapter exactly once. "Persisted" means written through to that adapter; it does **not** by itself promise survival across a process restart. Restart durability is adapter-specific and is a common guarantee only for adapters that provide it (for example, the SQLite adapter, ADR-CONTRACT-001 §8.2), not for the InMemory adapter (ADR-CONTRACT-001 §8.1). This contract makes no durability promise beyond what the selected adapter provides.
+
+### 7.3 Timestamp semantics and determinism
+
+`Create` and `Transition` obtain their timestamps from the Domain, which uses the system clock. The Domain guarantees `modifiedAt >= createdAt` and does not let `modifiedAt` move backwards on clock regression. Task Management fabricates no timestamps. Because timestamp values depend on a nondeterministic source (the wall clock), any observable behavior that would depend on those values must be controllable, testable, and reproducible under a controlled or injected clock, per ADR-STD-001 §3.5. How the Domain's time source is exposed as controllable or injectable is **not** defined here; it is an open design question, deferred to Level 4, to be resolved within the determinism requirement of this section without weakening it.
+
+### 7.4 Concurrency and thread-safety
+
+Neither the Domain nor the Repository adapters provide thread-safety; concurrent access is unsupported and unspecified. Task Management inherits this: no thread-safety guarantee is made. If concurrency is ever supported, §7 and the verification strategy (§10) must change (ADR-STD-001 §3.5).
+
+### 7.5 Idempotency
+
+`Create` is not idempotent: a second call for an existing `id` returns a conflict and changes no state. `Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state**: applying the same proposed status more than once converges to the same state as applying it once, because the second and subsequent applications are same-state no-ops (see §4.3). It is therefore not correct to call `Transition` 'non-idempotent in general'; its state effect is idempotent for a fixed proposed status.
+
+## 8. Independence from engineering authority and from other state
+
+### 8.1 Independence from engineering decisions
+
+Task Management mediates *how* a permitted change is carried out; it does not exercise the intellectual authority to decide *what* should change. A consumer supplies intent (the proposed next state); Task Management supplies admissibility and controlled execution. This preserves the Level 2 separation between the Orchestrator's intellectual responsibility and the controlled boundary that executes it.
+
+### 8.2 Independence from other state
+
+- Changing Task state does not create, modify, or delete Stored Objects.
+- Changing Task state does not modify interaction-thread history.
+- Task Management does not read engineering intent from Task state, nor does it report engineering assessment.
+- Relationships between Tasks and Stored Objects, threads, or execution activities are managed outside this contract.
+
+## 9. Relationship to ADR-CONTRACT-001
+
+Task Management is built on top of the Task Repository. It consumes `TaskRepository` (ADR-CONTRACT-001) as an internal dependency and does not restate, extend, or override that contract.
+
+- The Repository contract fixes the common guarantees between interchangeable persistence implementations.
+- This contract fixes the controlled-application boundary above the Repository.
+- Task Management is the sole writer to the Repository on behalf of consumers; it applies the Domain check that the Repository itself does not perform (ADR-CONTRACT-001 §4.2).
+
+The two contracts are distinct and complementary. This contract is **not** an expansion of ADR-CONTRACT-001, and ADR-CONTRACT-001 does not authorize consumers to bypass the Task Management boundary.
+
+## 10. Conformance and verification
+
+Per ADR-STD-001 §5, every guaranteed property has an associated verification method. The same contract-test suite should be executable against any implementation of this boundary. Contract tests must derive expected behavior from this contract, not from the implementation being tested, and must verify externally observable behavior (ADR-STD-001 §5).
+
+Applicable verification includes:
+
+- **State-transition and invariant tests:** every permitted and forbidden transition from every current status, verified to match the Domain entity's own `transitionTo` (the single source of truth for admissibility and application); a forbidden transition returns `NotPermitted`, and a same-state transition returns `Applied` as a no-op.
+- **Controlled-boundary tests:** no operation persists an arbitrary caller-constructed `Task`; only `Create` and `Transition` change persisted state; there is no raw `save` operation.
+- **Control-is-not-a-decision tests:** no operation returns a recommendation, suggestion, or ranking; `Transition` returns only admissibility.
+- **Restore-vs-lifecycle test:** no operation lets a consumer restore arbitrary state through a `reconstitute`-like path; `reconstitute` is not exposed.
+- **Error-semantics tests:** the five categories (§6) are distinguishable; a `NotPermitted` result is never an infrastructure error, and an infrastructure failure is never reported as `Applied`.
+- **Atomicity/exception-safety tests:** a failure leaves prior stored state unchanged (strong guarantee).
+- **Independence tests:** a Task state change does not alter Stored Objects or interaction-thread state.
+
+## 11. Explicitly out of scope
+
+This contract does not define:
+
+- executor, dependency, or resource assignment;
+- task decomposition, hierarchy, or scheduling;
+- parallel execution or coordination;
+- result integration or acceptance;
+- independent quality assessment or context separation;
+- Stored Object, provenance, or interaction-thread state;
+- administrative Task deletion, archival, retention, or field-level modification (v1 exposes only `Create`, `Get`, and `Transition`); a future surface of this kind, if introduced, must honor the same controlled-boundary invariants;
+- listing, querying, or filtering across many Tasks (a future query surface, if introduced, must honor the same controlled-boundary invariants);
+- authorization and access control beyond "authorized consumer" (a future refinement belongs to a separate contract);
+- the internal structure, message schema, or topology of Task Management.
+
+These subjects require separate design decisions where applicable.
+
+## 12. Architectural placement
+
+Task Management is a **Level 3 architectural element** established by Level 3 §6.2.4. Its responsibility, boundary, and architectural relationships are fixed at Level 3.
+
+What is **deferred to Level 4** (Level 3 §11) is the internal structure of Task Management, the precise set of permitted operations, and the interaction mechanisms through which it is reached. This contract specifies the externally observable interface only; it does not fix that internal design.
+
+The precise permitted-operation set in §4 is a provisional specification of the boundary. It may be refined at Level 4 **within** the responsibility and boundary fixed at Level 3 §6.2.4, but it must **not** expand Task Management's authority — in particular, it must not give Task Management the power to make engineering decisions or to persist state without Domain validation.
+
+### 12.1 Lifecycle precondition
+
+This contract must not be advanced to `Review` or `Approved`, and implementation must not begin against it, until:
+
+- the concrete Task Management component boundary (namespace, type, permitted dependencies) is established at Level 4; and
+- that element is recorded in the component inventory (see ADR-STD-001 §2).
+
+Establishing the concrete boundary is a Level 4 task and is a precondition for advancing this contract. It does not change the semantics stated in this document.
+
+## 13. Object ownership and lifetime
+
+- `Create`, `Get`, and `Transition` take their `id` and status inputs by value and return `Task` **copies** by value. Task Management neither borrows nor retains the caller's `Task` across a call, and the caller retains ownership of its own object (consistent with ADR-CONTRACT-001 §6.1).
+- The caller owns the returned copy; Task Management retains ownership of its own stored copy. Mutating a returned copy does not change stored state.
+- No operation exposes or transfers ownership of internal storage. Lifetime is per-call: nothing is held open, and no resource outlives the call that produced it.
+
+## 14. Compatibility and versioning
+
+- The observable interface is stable. A change to observable behavior — what an operation returns, when it returns `Applied`/`NotPermitted`/`NotFound`, what it throws, or the set of permitted operations — is a **contract change** even if signatures are unchanged (ADR-STD-001 §3.6).
+- This contract makes no promise about on-disk format, schema, or internal versioning; such concerns are adapter-specific and out of scope (ADR-CONTRACT-001 §7).
+- Breaking changes require the change process in ADR-STD-001 §7 and Project Owner approval (§10.1). No component may independently redefine the semantics of this shared interface (ADR-STD-001 §7).
+
+---
+
+*Draft for Owner Review — submitted for Project Owner approval and conformance verification (ADR-STD-001 §6, §10.1).*
