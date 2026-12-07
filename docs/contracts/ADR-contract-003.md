@@ -166,7 +166,7 @@ A **valid `id`** is a non-empty string that is not solely whitespace (Domain val
 - `Transition`: `id` is valid; `proposedNextStatus` is a valid `TaskStatus`.
 - `Get`: `id` is valid.
 
-An empty or whitespace-only `id` is invalid input (error category 1 in §6.2) at any of the three operations and is rejected before any Repository access. No implementation may silently assume undocumented preconditions (ADR-STD-001 §3.3)
+An empty or whitespace-only `id` is invalid input (error category 1 in §6.3) at any of the three operations and is rejected before any Repository access. No implementation may silently assume undocumented preconditions (ADR-STD-001 §3.3)
 
 ### 5.2 Invariants (the controlled-boundary guarantees)
 
@@ -179,9 +179,10 @@ An empty or whitespace-only `id` is invalid input (error category 1 in §6.2) at
 
 ## 6. Results and error semantics
 
-This contract distinguishes two dimensions that must not be conflated:
+This contract distinguishes three dimensions that must not be conflated:
 
 - **Operation results** — the observable outcome returned by an operation call. These are normal outcomes, never errors.
+- **Causes of normal results** — the reasons an operation returns a normal result. A Domain rule violation, for example, is the cause of a `NotPermitted` result; it is expressed *through* that result, not through an exception.
 - **Error categories** — failures in the ADR-STD-001 §3.4 sense that cause an operation to throw. They reuse the Repository error taxonomy (`RepositoryError` / `StorageError`, ADR-CONTRACT-001 §5).
 
 ### 6.1 Operation results
@@ -195,16 +196,21 @@ Every operation returns exactly one of the following normal results:
 - `Applied` (`Transition`) — the transition was permitted and persisted.
 - `NotPermitted` (`Transition`) — the Domain rules did not permit the requested transition from the current stored state; the stored state is unchanged.
 
-`Conflict` and `NotPermitted` are normal results, not errors. `NotPermitted` reports that the Domain disallowed the requested transition; the *reason* for that result is a Domain rule violation (error category 2 below), but the result itself is normal and is never surfaced as an exception.
+`Conflict` and `NotPermitted` are normal results, not errors. `NotPermitted` reports that the Domain disallowed the requested transition; the *reason* for that result is a Domain rule violation (cause §6.2 below), but the result itself is normal and is never surfaced as an exception.
 
-### 6.2 Error categories
+### 6.2 Causes of normal results
+
+These are the reasons an operation returns a normal result. They are not errors and never cause an exception; they are expressed *through* the returned result.
+
+- **Domain rule violation.** The reason a `Transition` returns `NotPermitted`: the Domain rules do not permit the transition from the current stored state. This cause is expressed through the `NotPermitted` result (§6.1), not through an exception.
+
+### 6.3 Error categories
 
 1. **Invalid input / violated preconditions.** Malformed `id`, or a `proposedNextStatus` that is not a valid `TaskStatus`. Rejected before any write, with a clear contract error.
-2. **Domain rule violations.** The reason a `Transition` returns `NotPermitted`: the Domain rules do not permit the transition from the current stored state. This reason is expressed through the `NotPermitted` result (§6.1), not through an exception.
-3. **Infrastructure / operational failures.** Repository open/read/write/schema failures, surfaced as `StorageError` (a subclass of `RepositoryError`).
-4. **Unexpected programming errors.** Internal defects; not normal outcomes; never masked as a normal result.
+2. **Infrastructure / operational failures.** Repository open/read/write/schema failures, surfaced as `StorageError` (a subclass of `RepositoryError`).
+3. **Unexpected programming errors.** Internal defects; not normal outcomes; never masked as a normal result.
 
-An error MUST NOT be reported as a successful operation result, and a `NotPermitted` result MUST NOT be reported as an infrastructure failure (error category 3).
+An error MUST NOT be reported as a successful operation result, and a `NotPermitted` result MUST NOT be reported as an infrastructure failure (error category 2).
 
 ## 7. Side effects and guarantees
 
@@ -265,7 +271,7 @@ Applicable verification includes:
 - **Controlled-boundary tests:** no operation persists an arbitrary caller-constructed `Task`; only `Create` and `Transition` change persisted state; there is no raw `save` operation.
 - **Control-is-not-a-decision tests:** no operation returns a recommendation, suggestion, or ranking; `Transition` returns only admissibility.
 - **Restore-vs-lifecycle test:** no operation lets a consumer restore arbitrary state through a `reconstitute`-like path; `reconstitute` is not exposed.
-- **Error-semantics tests:** the four categories (§6) are distinguishable; a `NotPermitted` result is never an infrastructure error, and an infrastructure failure is never reported as `Applied`.
+- **Error-semantics tests:** the three categories (§6) are distinguishable; a `NotPermitted` result is never an infrastructure error, and an infrastructure failure is never reported as `Applied`.
 - **Atomicity/exception-safety tests:** a failure leaves prior stored state unchanged (strong guarantee).
 - **Independence tests:** a Task state change does not alter Stored Objects or interaction-thread state.
 
