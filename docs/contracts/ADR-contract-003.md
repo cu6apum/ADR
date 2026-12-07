@@ -236,7 +236,7 @@ Neither the Domain nor the Repository adapters provide thread-safety; concurrent
 
 `Create` is not idempotent: a second call for an existing `id` returns a conflict and changes no state.
 
-`Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state, when applied repeatedly without an intervening state change**: the second and subsequent applications are same-state no-ops (see §4.3), so repeated application converges to the same state as a single application. This is a claim about the resulting Task state only. It is **not** a claim that every call returns the same result — the first application may return `Applied` while later ones return `Applied` — and it is **not** a guarantee when other operations change the Task state between calls.
+`Transition(id, proposedNextStatus)` is **idempotent in its effect on Task state, when applied repeatedly without an intervening state change**: the second and subsequent applications are same-state no-ops (see §4.3), so repeated application converges to the same state as a single application. This is a claim about the resulting Task state only. It is **not** a claim that every call returns the same result — every application returns `Applied`, while subsequent applications are same-state no-ops — and it is **not** a guarantee when other operations change the Task state between calls.
 
 ## 8. Independence from engineering authority and from other state
 
@@ -311,7 +311,7 @@ Establishing the concrete boundary is a Level 4 task and is a precondition for a
 
 ## 13. Object ownership and lifetime
 
-- `Create`, `Get`, and `Transition` take their `id` and status inputs by value and return `Task` **copies** by value. Task Management neither borrows nor retains the caller's `Task` across a call, and the caller retains ownership of its own object (consistent with ADR-CONTRACT-001 §6.1).
+- `Create`, `Get`, and `Transition` take their inputs by value — `id` for every operation, `description` for `Create`, and `proposedNextStatus` for `Transition` — and return `Task` **copies** by value. Task Management neither borrows nor retains anything across a call, and no operation accepts a `Task` from the caller (consistent with ADR-CONTRACT-001 §6.1).
 - The caller owns the returned copy; Task Management retains ownership of its own stored copy. Mutating a returned copy does not change stored state.
 - No operation exposes or transfers ownership of internal storage. Lifetime is per-call: nothing is held open, and no resource outlives the call that produced it.
 
