@@ -1,0 +1,63 @@
+{
+ "session": "ses_adrpoc_a2_20261209T184425Z",
+ "p1_message": "msg_adrpoc_a2p1_20261209T184425Z",
+ "p2_message": "msg_adrpoc_a2p2_20261209T184425Z",
+ "p1_settled": {
+  "outcome": "succeeded",
+  "busy": 1796841866323,
+  "idle": 1796841869317
+ },
+ "p2_admitted": {
+  "created": 1796841870575,
+  "delivery": "steer",
+  "resume_flag": false,
+  "inbox_enqueued_seq": 24,
+  "inbox_enqueued_inboxID": "msg_adrpoc_a2p2_20261209T184425Z"
+ },
+ "V1": {
+  "question": "resume:false accepted without starting the agent?",
+  "polls_busy_unchanged": true,
+  "polls_idle_unchanged": true,
+  "polls_outcome_stale_succeeded": true,
+  "execution_events_after_admission": 0,
+  "inbox_delivered_for_p2": 0,
+  "verdict": "VERIFIED"
+ },
+ "V2": {
+  "question": "inboxID == message id?",
+  "inbox_listing_ids": [
+   "msg_adrpoc_a2p2_20261209T184425Z"
+  ],
+  "p2_in_inbox_listing": true,
+  "pending_payload_matches_submitted": true,
+  "sse_enqueued_inboxID_equals_mid2": true,
+  "verdict": "VERIFIED"
+ },
+ "V3": {
+  "question": "can stale outcome + idle falsely confirm completion of the new assignment?",
+  "state_at_window": {
+   "outcome": "succeeded",
+   "busy": 1796841866323,
+   "idle": 1796841869317,
+   "p2_created": 1796841870575
+  },
+  "naive_rule_fires": true,
+  "naive_rule_would_verdict": "completed",
+  "truth_evidence": {
+   "p2_pending_in_inbox": true,
+   "last_assistant_created": 1796841868104,
+   "no_assistant_after_p2_admission": true,
+   "assistant_messages_count": 2
+  },
+  "correlation_rule_conditions": {
+   "c1_admission_recorded_durable_seq": true,
+   "c2_execution_event_after_admission_seq": false,
+   "c3_terminal_execution_after_admission": false,
+   "c4_assistant_after_admission_with_finish": false,
+   "c5_idle_later_than_admission": false
+  },
+  "correlation_rule_verdict": "not-completed",
+  "naive_rule_wrong": true,
+  "verdict": "VERIFIED (naive fires but is wrong; correlation says not-completed)"
+ }
+}

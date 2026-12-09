@@ -1,0 +1,1 @@
+{"data":{"id":"msg_adrpoc_a2p1_20261209T184425Z","sessionID":"ses_adrpoc_a2_20261209T184425Z","time":{"created":1796841866318},"type":"user","payload":{"text":"Read the project README.md in the current directory and report its title. Do not modify any files, execute builds or tests, or access external services."},"delivery":"steer"}}

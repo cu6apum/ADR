@@ -1,0 +1,27 @@
+[18:44:25] A2 start; SID=ses_adrpoc_a2_20261209T184425Z P1=msg_adrpoc_a2p1_20261209T184425Z P2=msg_adrpoc_a2p2_20261209T184425Z
+create: http=200
+[18:44:26] P1: submit (default resume)
+p1: http=200
+[18:44:26] P1: poll until settled (max 90s)
+[18:44:29] P1 settled: outcome=succeeded after ~4s
+[18:44:29] P1 settled state: outcome: succeeded | busy: 1796841866323 | idle: 1796841869317
+[18:44:29] start SSE capture
+[18:44:30] P2: submit with resume:false
+p2: http=200
+  p2 resp: {"data":{"id":"msg_adrpoc_a2p2_20261209T184425Z","sessionID":"ses_adrpoc_a2_20261209T184425Z","time":{"created":1796841870575},"type":"user","payload":{"text":"Prepare a one-sentence summary of the README purpose. Do not use tools, do not modify files, do not access external services."},"delivery":"steer"}}
+[18:44:30] V1: poll 10x1s — check agent did NOT start
+[18:44:41] V2: inbox listing
+inbox: http=200
+  inbox: {"data":[{"id":"msg_adrpoc_a2p2_20261209T184425Z","sessionID":"ses_adrpoc_a2_20261209T184425Z","time":{"created":1796841870575},"type":"user","payload":{"text":"Prepare a one-sentence summary of the README purpose. Do not use tools, do not modify files, do not access external services."},"delivery":"steer"}]}
+[18:44:41] V3: state at window
+[18:44:41] A2 capture done; verdicts next
+[18:46:14] A2 verdicts:
+  V1 (resume:false — приём без запуска агента): VERIFIED
+     busy/idle не изменились за 10 опросов: True; событий исполнения после приёма: 0; delivered для P2: 0
+  V2 (inboxID == message id): VERIFIED
+     inbox listing id == msg_adrpoc_a2p2_20261209T184425Z: True; SSE inbox.enqueued.inboxID == MID2: True; seq приёма: 24
+     delivery в ответе на resume:false: steer (режим доставки отделён от флага запуска)
+  V3 (старый outcome + idle не подтверждают завершение нового назначения): VERIFIED (naive fires but is wrong; correlation says not-completed)
+     наивное правило (терминальный outcome + idle есть) срабатывает: True → ложное «завершено»
+     истина: P2 в inbox как недоставленный; последнее assistant-сообщение создано 1796841868104 < приём P2 1796841870575; ассистентов после приёма нет: True
+     корреляционное правило: условия c1..c5 = [True, False, False, False, False] → вердикт «not-completed»
