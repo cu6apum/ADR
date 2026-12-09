@@ -1,0 +1,19 @@
+=== Сценарий S5: гонка регистрации: подмена в окне захват → запись журнала
+=== время: 2026-12-09T16:32:09Z
+--- журнал в окне регистрации (должен быть пуст):
+cat: /var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T//lock-stand-work.14fubJ/s5/journal.txt: No such file or directory
+--- inode держателя: 5033013
+--- inode после пересоздания в окне: 5033014
+--- журнал после старта экземпляра в окне:
+active	/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s5/work	16777231	5033014	29728	1796833930736
+--- экземпляр ещё работает (удерживает новый inode), держатель в этот момент:
+HOLDER-ACQUIRED dir="/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s5/work" dev=16777231 ino=5033013 pid=29715
+HOLDER-GAP-BEGIN not-registered-for 3s
+HOLDER-GAP-END
+HOLDER-REGISTERED dev=16777231 ino=5033013
+HOLDER-RECONCILE-BROKEN path-dev=16777231 path-ino=5033014 held-dev=16777231 held-ino=5033013
+HOLDER-ESCALATE lock-broken
+holder код возврата: 4 (ожидается 4 — позднее обнаружение подмены сверкой)
+--- журнал после эскалации держателя:
+INSTANCE-STARTED registered dev=16777231 ino=5033014 (no prior journal entry)
+instance код возврата: 0 (стартовал в окне гонки — раздвоение демонстрируется)

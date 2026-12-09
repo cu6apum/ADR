@@ -1,0 +1,10 @@
+=== Сценарий S2: аварийное завершение держателя: блокировка освобождается ядром
+=== время: 2026-12-09T16:32:07Z
+$ kill -9 29647 (аварийное завершение держателя)
+holder код возврата: 137 (ожидается 137)
+--- журнал после краша (осталась устаревшая запись):
+active	/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s2/work	16777231	5032996	29647	1796833927335
+$ /Volumes/Work/ADR/docs/adr-opencode-adapter-prototype-2026-12-08/phase-1/lock-stand/lock_stand instance /var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T//lock-stand-work.14fubJ/s2/work /var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T//lock-stand-work.14fubJ/s2/journal.txt
+INSTANCE-STARTED registered dev=16777231 ino=5032996 (journal identity matched)
+код возврата: 0
+--- журнал после старта нового экземпляра:

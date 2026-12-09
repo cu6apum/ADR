@@ -1,0 +1,13 @@
+=== Сценарий S7: устойчивая идентичность файла блокировки: создание один раз
+=== время: 2026-12-09T16:32:18Z
+HOLDER-ACQUIRED dir="/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s7/work" dev=16777231 ino=5033026 pid=29768
+HOLDER-REGISTERED dev=16777231 ino=5033026
+HOLDER-RELEASED dir="/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s7/work"
+первый цикл holder код возврата: 0
+--- inode после первого цикла: 5033026
+HOLDER-ACQUIRED dir="/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s7/work" dev=16777231 ino=5033026 pid=29774
+HOLDER-REGISTERED dev=16777231 ino=5033026
+HOLDER-RELEASED dir="/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s7/work"
+второй цикл holder код возврата: 0
+--- inode после второго цикла: 5033026
+S7-PASS: файл тот же, не удалялся и не пересоздавался

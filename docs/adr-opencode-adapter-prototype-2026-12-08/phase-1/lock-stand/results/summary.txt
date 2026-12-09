@@ -1,0 +1,34 @@
+сценарии завершены; результаты в /Volumes/Work/ADR/docs/adr-opencode-adapter-prototype-2026-12-08/phase-1/lock-stand/results; рабочая копия удалена
+--- S1.log
+INSTANCE-REFUSED held journal-ino=5032990 open-ino=5032990
+код возврата: 3
+holder код возврата: 0
+--- S2.log
+holder код возврата: 137 (ожидается 137)
+INSTANCE-STARTED registered dev=16777231 ino=5032996 (journal identity matched)
+код возврата: 0
+--- S3.log
+HOLDER-RECONCILE-BROKEN path-dev=16777231 path-ino=5033002 held-dev=16777231 held-ino=5033000
+HOLDER-ESCALATE lock-broken
+holder код возврата: 4 (ожидается 4 — эскалация)
+--- S4.log
+INSTANCE-REFUSED lock-broken journal-dev=16777231 journal-ino=5033006 open-dev=16777231 open-ino=5033010
+INSTANCE-ESCALATE
+код возврата: 2
+HOLDER-RECONCILE-BROKEN path-dev=16777231 path-ino=5033010 held-dev=16777231 held-ino=5033006
+HOLDER-ESCALATE lock-broken
+holder код возврата: 4 (ожидается 4 — эскалация)
+--- S5.log
+HOLDER-RECONCILE-BROKEN path-dev=16777231 path-ino=5033014 held-dev=16777231 held-ino=5033013
+HOLDER-ESCALATE lock-broken
+holder код возврата: 4 (ожидается 4 — позднее обнаружение подмены сверкой)
+INSTANCE-STARTED registered dev=16777231 ino=5033014 (no prior journal entry)
+instance код возврата: 0 (стартовал в окне гонки — раздвоение демонстрируется)
+--- S6.log
+INSTANCE-REFUSED held journal-ino=5033019 open-ino=5033019
+код возврата: 3
+holder код возврата: 0
+--- S7.log
+первый цикл holder код возврата: 0
+второй цикл holder код возврата: 0
+S7-PASS: файл тот же, не удалялся и не пересоздавался

@@ -1,0 +1,10 @@
+=== Сценарий S3: подмена файла блокировки при активном держателе: сверка держателя
+=== время: 2026-12-09T16:32:07Z
+--- inode до подмены: 5033000
+$ rm .adr-lock && touch .adr-lock  (внешнее действие: удаление и пересоздание)
+--- inode после пересоздания: 5033002
+HOLDER-ACQUIRED dir="/private/var/folders/fq/rf83_5sd7x16nqsqs69scm7w0000gn/T/lock-stand-work.14fubJ/s3/work" dev=16777231 ino=5033000 pid=29670
+HOLDER-REGISTERED dev=16777231 ino=5033000
+HOLDER-RECONCILE-BROKEN path-dev=16777231 path-ino=5033002 held-dev=16777231 held-ino=5033000
+HOLDER-ESCALATE lock-broken
+holder код возврата: 4 (ожидается 4 — эскалация)
