@@ -1,0 +1,18 @@
+[16:52:05] E5 start; SID=ses_adrpoc_e5_20261209T165205Z MID=msg_adrpoc_e5_20261209T165205Z (same message id resent DURING active execution)
+create: http=200
+[16:52:06] submit prompt
+prompt: http=200
+[16:52:06] running detected after ~1 half-seconds
+[16:52:06] state immediately before resend:
+  outcome: None | busy: 1796835126242 | idle: None
+[16:52:06] RESEND same payload (same MID) during execution at 16:52:06
+resend: http=200
+  resp: {"data":{"id":"msg_adrpoc_e5_20261209T165205Z","sessionID":"ses_adrpoc_e5_20261209T165205Z","time":{"created":1796835126250},"type":"user","payload":{"text":"Compose a detailed 2500-word essay about the history and design of compiler optimization techniques. Write entirely from your own knowledge. D
+[16:52:06] poll until settled (max 120s)
+[16:53:11] settled: outcome=succeeded after ~63s
+time: {'created': 1796835125154, 'updated': 1796835190656, 'busy': 1796835126242, 'idle': 1796835190661}
+outcome: succeeded | tokens output: 2948
+messages total: 3
+user messages: 1 | ids: ['msg_adrpoc_e5_20261209T165205Z']
+assistant: msg_25bb82bef001JXreYwuKYpXHAd finish: stop text len: 15144
+[16:53:11] E5 done

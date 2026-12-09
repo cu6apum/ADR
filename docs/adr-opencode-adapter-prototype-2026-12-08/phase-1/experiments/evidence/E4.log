@@ -1,0 +1,12 @@
+[16:54:53] E4 start; SID=ses_adrpoc_e4_20261209T165453Z MID=msg_adrpoc_e4_20261209T165453Z (permission request generation + reject reply + repeat reply; NO grants)
+create: http=200
+  session permissions recorded: [{"action": "bash", "resource": "*", "effect": "ask"}, {"action": "edit", "resource": "*", "effect": "deny"}]
+[16:54:54] submit prompt
+prompt: http=200
+[16:54:54] poll for pending permission request (max 45s)
+[16:55:42] NO pending permission request within 45s — recording evidence, NOT forcing
+[16:55:42] permission list: {"data":[]}
+[16:55:42] session settled without ask: outcome=succeeded after ~1s
+assistant tools used: []
+assistant tools used: [('shell', 'completed')]
+[16:55:42] E4 result: repeat-reply semantics = UNKNOWN (no request generated safely; per Owner caveat not forced)

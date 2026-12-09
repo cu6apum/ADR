@@ -1,0 +1,25 @@
+[16:49:39] E1E3 start; SID=ses_adrpoc_e1_20261209T164939Z MID=msg_adrpoc_e1_20261209T164939Z
+[16:49:39] create session
+http=200
+[16:50:40] reuse existing session (created at 16:49:39, prompt not sent in failed attempt); export fix applied
+[16:50:40] submit prompt
+http=200
+[16:50:40] poll until terminal outcome (max 90s)
+[16:50:48] outcome=succeeded after 8s
+http=200
+[16:50:48] message count before interrupts: 4
+[16:50:48] E1: interrupt #1 (after settlement)
+http=200
+  resp: {"interrupted":false}
+[16:50:48] E3: interrupt #2 (repeat, before next prompt)
+http=200
+  resp: {"interrupted":false}
+outcome before: succeeded | after: succeeded
+time before: {'created': 1796834979269, 'updated': 1796835046935, 'busy': 1796835040652, 'idle': 1796835046939}
+time after: {'created': 1796834979269, 'updated': 1796835046935, 'busy': 1796835040652, 'idle': 1796835046939}
+tokens output before: 247 | after: 247
+http=200
+[16:50:48] message count after interrupts: 4
+http=200
+[16:50:48] diff: {"data":[]}
+[16:50:48] E1E3 done

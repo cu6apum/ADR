@@ -1,0 +1,19 @@
+[16:56:27] E4b start; SID=ses_adrpoc_e4b_20261209T165627Z — second attempt with action vocabulary correction (tool name observed in E4 transcript: shell); final attempt per Owner caveat
+create: http=200
+  session permissions: [{"action": "shell", "resource": "*", "effect": "ask"}]
+[16:56:27] submit prompt
+prompt: http=200
+[16:56:27] poll for pending permission request (max 45s)
+[16:56:31] PENDING permission request found after ~4s
+  request: {"id": "per_25bbc32ec001PXGCG7IvUcNOBQ", "sessionID": "ses_adrpoc_e4b_20261209T165627Z", "action": "shell", "resources": ["echo poc-e4"], "save": ["echo *"], "source": {"type": "tool", "messageID": "msg_25bbc2a0f001hud6NWPJNDwS1U", "id": "call_f1646410"}}
+[16:56:31] requestID=per_25bbc32ec001PXGCG7IvUcNOBQ; reply reject (NO grant)
+reply1: http=204
+  body: 
+[16:56:31] wait for settlement (max 60s)
+[16:56:31] settled: outcome=interrupted after ~1s
+messages: 3
+assistant: msg_25bbc2a0f001hud6NWPJNDwS1U finish: error text len: 0 tools: [('shell', 'error')]
+[16:56:31] REPEAT reply, same requestID=per_25bbc32ec001PXGCG7IvUcNOBQ (after settlement)
+reply2: http=404
+  body: {"_tag":"PermissionNotFoundError","requestID":"per_25bbc32ec001PXGCG7IvUcNOBQ","message":"Permission request not found: per_25bbc32ec001PXGCG7IvUcNOBQ"}
+[16:56:31] E4b done: ask generated, reject applied, repeat-reply semantics established

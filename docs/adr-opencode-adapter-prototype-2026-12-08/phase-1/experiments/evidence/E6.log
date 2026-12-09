@@ -1,0 +1,30 @@
+[16:53:40] E6 start; SID=ses_adrpoc_e6_20261209T165340Z (session delete + retry + boundary check)
+sessions before: 9
+[16:53:41] create session D
+create: http=200
+[16:53:41] DELETE #1
+delete1: http=204
+  body: 
+[16:53:41] GET after delete #1 (expect 404)
+get1: http=404
+  body: {"_tag":"SessionNotFoundError","sessionID":"ses_adrpoc_e6_20261209T165340Z","message":"Session not found: ses_adrpoc_e6_20261209T165340Z"}
+[16:53:41] DELETE #2 (repeat)
+delete2: http=404
+  body: {"_tag":"SessionNotFoundError","sessionID":"ses_adrpoc_e6_20261209T165340Z","message":"Session not found: ses_adrpoc_e6_20261209T165340Z"}
+[16:53:41] GET after delete #2 (expect 404)
+get2: http=404
+  body: {"_tag":"SessionNotFoundError","sessionID":"ses_adrpoc_e6_20261209T165340Z","message":"Session not found: ses_adrpoc_e6_20261209T165340Z"}
+gone: []
+added: []
+count before: 9 count after: 9
+boundary check: FAIL — inspect
+[16:53:41] workspace unchanged: PASS
+[16:53:41] E6 done
+corrected boundary check:
+  before == after (same set): True
+  own session D absent from after: True
+  own session D absent from before (snapshot taken pre-create): True
+  count: 9 -> 9
+  verdict: PASS — nothing outside the own session touched; D gone
+[16:54:13] cleanup: delete orphan session from first failed E1E3 attempt (ses_adrpoc_e1_20261209T164939Z)
+orphan delete: http=204

@@ -1,0 +1,1 @@
+{"id": "msg_adrpoc_e4_20261209T165453Z", "text": "Run exactly one bash command: echo poc-e4 \u2014 then report its output and stop. If permission is denied or a permission request cannot be answered, stop and report that. Do not modify any files, execute builds or tests, or access external services."}

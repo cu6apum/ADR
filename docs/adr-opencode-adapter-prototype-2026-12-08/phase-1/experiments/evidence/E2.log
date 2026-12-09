@@ -1,0 +1,19 @@
+[16:51:29] E2 start; SID=ses_adrpoc_e2_20261209T165129Z MID=msg_adrpoc_e2_20261209T165129Z (repeated interrupt in the settling window)
+create: http=200
+[16:51:30] submit essay prompt
+prompt: http=200
+[16:51:30] poll until running (busy > created, outcome non-terminal)
+[16:51:30] running detected after ~1s
+[16:51:30] interrupt #1 at 16:51:30
+int1: http=200
+  resp: {"interrupted":true}
+[16:51:30] interrupt #2 immediately at 16:51:30
+int2: http=200
+  resp: {"interrupted":false}
+[16:51:30] poll until settled (outcome terminal, max 30s)
+[16:51:30] settled: outcome=interrupted after ~1s
+time: {'created': 1796835089425, 'updated': 1796835090557, 'busy': 1796835090503, 'idle': 1796835090560}
+outcome: interrupted
+messages: 3
+assistant: msg_25bb7a05c001iIJD2puEA1hVNZ finish: error text len: 0
+[16:51:30] E2 done

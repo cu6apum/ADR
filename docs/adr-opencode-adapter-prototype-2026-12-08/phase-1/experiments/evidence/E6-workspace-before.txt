@@ -1,0 +1,4 @@
+total 8
+drwxr-xr-x@ 3 billy  staff   96 Dec  9 19:48 .
+drwxr-xr-x@ 4 billy  staff  128 Dec  9 19:49 ..
+-rw-r--r--@ 1 billy  staff  523 Dec  9 19:48 README.md
