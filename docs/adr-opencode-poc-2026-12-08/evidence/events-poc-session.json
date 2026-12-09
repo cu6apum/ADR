@@ -1,0 +1,1494 @@
+[
+ {
+  "id": "evt_252623ab4002NGr6VEZOwchJ4w",
+  "created": 1796678498996,
+  "type": "session.inbox.enqueued",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "inboxID": "msg_adrpoc_1796678470",
+   "sessionID": "ses_adrpoc_1796678470",
+   "item": {
+    "type": "user",
+    "payload": {
+     "text": "Read the project README and report its title, the main purpose of the project, and the names of its top-level directories. Do not modify any files, execute builds or tests, or access external services."
+    },
+    "delivery": "steer"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 1,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252623ab6001hmhcxRk8XQsfVs",
+  "created": 1796678498998,
+  "type": "session.execution.started",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 2,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252623aba001NEwLIQCNKj0hom",
+  "created": 1796678499002,
+  "metadata": {
+   "instructions": {
+    "initial": true
+   }
+  },
+  "type": "session.instructions.updated",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "delta": {
+    "core/codemode": "744591a1ca4028bad115999b67020c3de6da8862643abea0c55db0f2f8b2e477",
+    "core/skill-guidance": "07b272d530800b1b6f5313ee422099cae35a3bf62a3dc6c78f7f884208087e0b",
+    "core/instructions": "3242086c7fec1f28f7826730b3bb2117076887a275ed341f782f5fc4d12b86fb",
+    "core/date": "c6379fce0abd2312363c5310996aa99833402576829745dcbeb4757771ac47be",
+    "core/environment": "706fdb494d031b883d1e38e616de6212918b02485df0c30d07058f32312a529d"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 3,
+   "version": 2
+  }
+ },
+ {
+  "id": "evt_252623aba002wIGOkPXbOhaSTN",
+  "created": 1796678499002,
+  "type": "session.inbox.delivered",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "inboxID": "msg_adrpoc_1796678470"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 4,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262421a001LuGWHdggoIMmrs",
+  "created": 1796678500890,
+  "type": "session.step.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "agent": "build",
+   "model": {
+    "id": "Qwen4-35B-A3B-oQ4e-mtp",
+    "providerID": "omlx"
+   },
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "started": 1796678499006
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 5,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262421e0011Yb38vl9EmAGrb",
+  "created": 1796678500894,
+  "type": "session.step.first-token",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 6,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262421f001cK8YiyPuHKz4uj",
+  "created": 1796678500895,
+  "type": "session.reasoning.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "ordinal": 0,
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 7,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624547001XabE65WJ4Htx1F",
+  "created": 1796678501704,
+  "type": "session.tool.input.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_19053a0c",
+   "name": "glob"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 8,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624549001sr316BdlEYjwt3",
+  "created": 1796678501705,
+  "type": "session.tool.input.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_34bd0226",
+   "name": "glob"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 9,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454a001bEKzXwn3Dic403",
+  "created": 1796678501706,
+  "type": "session.tool.input.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_cf9f3878",
+   "name": "read"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 10,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454c001nl2LuXuQV1wGQR",
+  "created": 1796678501708,
+  "type": "session.reasoning.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "ordinal": 0,
+   "text": "\nThe user wants me to read the project's README. First, let me find it in the working directory.",
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 11,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454d001LewUiKihkSWj3i",
+  "created": 1796678501709,
+  "type": "session.tool.input.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_19053a0c",
+   "text": "{\"pattern\": \"README*\"}"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 12,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454e001khOIaeBRWOQhR3",
+  "created": 1796678501710,
+  "type": "session.tool.called",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_19053a0c",
+   "input": {
+    "pattern": "README*"
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 13,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454e002LTtAZuCak4Ix9r",
+  "created": 1796678501710,
+  "type": "session.tool.input.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_34bd0226",
+   "text": "{\"pattern\": \"readme*\"}"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 14,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454f001JEhbqhgdaA3CfN",
+  "created": 1796678501711,
+  "type": "session.tool.called",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_34bd0226",
+   "input": {
+    "pattern": "readme*"
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 15,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262454f00291D43D1o892fK6",
+  "created": 1796678501711,
+  "type": "session.tool.input.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_cf9f3878",
+   "text": "{\"path\": \"/Users/billy/Documents/adr-opencode-poc-2026-12-08\"}"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 16,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624550001bdbssaCZEYfvp5",
+  "created": 1796678501712,
+  "type": "session.tool.called",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_cf9f3878",
+   "input": {
+    "path": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 17,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526245530011xoA4aGGOuupHu",
+  "created": 1796678501715,
+  "type": "session.step.streamed",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 18,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262455c00158m0bCcgcBIVs7",
+  "created": 1796678501724,
+  "type": "session.tool.success",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_cf9f3878",
+   "content": [
+    {
+     "type": "text",
+     "text": "Read directory /Users/billy/Documents/adr-opencode-poc-2026-12-08, entries 1-3\nevidence/\nopenapi-2.4.5.json\nREADME.md"
+    }
+   ],
+   "metadata": {
+    "truncated": false
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 19,
+   "version": 2
+  }
+ },
+ {
+  "id": "evt_25262456a001zH4ZOYmkSmZm4h",
+  "created": 1796678501738,
+  "type": "session.tool.success",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_34bd0226",
+   "content": [
+    {
+     "type": "text",
+     "text": "No files found"
+    }
+   ],
+   "metadata": {
+    "count": 0,
+    "truncated": false
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 20,
+   "version": 2
+  }
+ },
+ {
+  "id": "evt_25262456b001Qk5uvDceGh2WLL",
+  "created": 1796678501739,
+  "type": "session.tool.success",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "id": "call_19053a0c",
+   "content": [
+    {
+     "type": "text",
+     "text": "/Users/billy/Documents/adr-opencode-poc-2026-12-08/README.md"
+    }
+   ],
+   "metadata": {
+    "count": 1,
+    "truncated": false
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 21,
+   "version": 2
+  }
+ },
+ {
+  "id": "evt_25262456b002RznqtVU4vBbP2c",
+  "created": 1796678501739,
+  "type": "session.step.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "tokens": {
+    "input": 5816,
+    "output": 97,
+    "reasoning": 22,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   },
+   "cost": 0
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 22,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262465b001BjZlpwE4fRPiUQ",
+  "created": 1796678501979,
+  "type": "session.step.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "agent": "build",
+   "model": {
+    "id": "Qwen4-35B-A3B-oQ4e-mtp",
+    "providerID": "omlx"
+   },
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "started": 1796678501745
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 23,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262465d001iUL4OYB38Tvy6N",
+  "created": 1796678501981,
+  "type": "session.step.first-token",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 24,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262465e001PetKjWtuqcWEoV",
+  "created": 1796678501982,
+  "type": "session.reasoning.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "ordinal": 0,
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 25,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262482c0011JbhWw6w0YuEaw",
+  "created": 1796678502444,
+  "type": "session.tool.input.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "id": "call_284173eb",
+   "name": "read"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 26,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262482e001OdMHcNdMJnuvBE",
+  "created": 1796678502446,
+  "type": "session.reasoning.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "ordinal": 0,
+   "text": "\nThe directory contains the following: `evidence/`, `openapi-2.4.5.json`, `README.md`. Let's read the README.",
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 27,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25262482f001EhksNW3ysAqOl2",
+  "created": 1796678502447,
+  "type": "session.tool.input.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "id": "call_284173eb",
+   "text": "{\"path\": \"/Users/billy/Documents/adr-opencode-poc-2026-12-08/README.md\"}"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 28,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624830001iYrTBn5ppCezch",
+  "created": 1796678502448,
+  "type": "session.tool.called",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "id": "call_284173eb",
+   "input": {
+    "path": "/Users/billy/Documents/adr-opencode-poc-2026-12-08/README.md"
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 29,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624830002khpcxvsLlkSE9M",
+  "created": 1796678502448,
+  "type": "session.step.streamed",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 30,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624835001n5XH7wTgY47HDE",
+  "created": 1796678502453,
+  "type": "session.tool.success",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "id": "call_284173eb",
+   "content": [
+    {
+     "type": "text",
+     "text": "Read file /Users/billy/Documents/adr-opencode-poc-2026-12-08/README.md, lines 1-23\n1: # ADR\u2013OpenCode HTTP Integration Proof of Concept\n2: \n3: **Purpose:** verify whether the installed OpenCode instance (v2.4.5, managed\n4: service on 127.0.0.1) can serve as a programmatically controlled execution\n5: environment for the ADR project through its HTTP API: accept an external\n6: read-only task, execute it, expose progress through events, and return its\n7: result \u2014 without disturbing any running instance or session.\n8: \n9: **Status:** isolated technical experiment, dated 2026-12-08. Not an ADR\n10: architecture decision. No ADR repository files are read, modified, or referenced\n11: by this experiment.\n12: \n13: **Contents:**\n14: \n15: - `README.md` \u2014 this file.\n16: - `openapi-2.4.5.json` \u2014 the OpenAPI 3.1 specification served by the installed\n17:   server at `GET /openapi.json`; the authoritative description of the installed\n18:   API surface (166 paths).\n19: - `evidence/` \u2014 artifacts of the verification runs: captured event streams,\n20:   request/response samples (sanitized), command outputs.\n21: \n22: All experiments use a dedicated session with a caller-supplied ID and never\n23: touch any pre-existing session."
+    }
+   ],
+   "metadata": {
+    "truncated": false
+   },
+   "executed": false
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 31,
+   "version": 2
+  }
+ },
+ {
+  "id": "evt_252624836001hNPNRy1qKLtWGD",
+  "created": 1796678502455,
+  "type": "session.step.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "tokens": {
+    "input": 221,
+    "output": 47,
+    "reasoning": 32,
+    "cache": {
+     "read": 5812,
+     "write": 0
+    }
+   },
+   "cost": 0
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 32,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526249a1001gsZSOAypwms4id",
+  "created": 1796678502817,
+  "type": "session.step.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "agent": "build",
+   "model": {
+    "id": "Qwen4-35B-A3B-oQ4e-mtp",
+    "providerID": "omlx"
+   },
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "started": 1796678502465
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 33,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526249a3001ilrDZvXhNjhZ1j",
+  "created": 1796678502819,
+  "type": "session.step.first-token",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 34,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526249a4001uW6u8Ep2mzUaSa",
+  "created": 1796678502820,
+  "type": "session.reasoning.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 35,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624f6e001vy7haG5W6gn73j",
+  "created": 1796678504302,
+  "type": "session.text.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 36,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526252e8001MhlazS0euHS38M",
+  "created": 1796678505192,
+  "type": "session.reasoning.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "text": "\nThe user asked for the title, the main purpose, and the names of the top-level directories. Top-level directories: the directory listing showed \"evidence/\" (a directory), \"openapi-2.4.5.json\" (a file), and \"README.md\" (a file). In other words, the only top-level directory is `evidence/`. Let me confirm there are no hidden directories \u2014 the listing showed 3 entries, and glob didn't display hidden files by default, but read shows \"entries 1-3\" out of a total of 3. I could also check hidden directories, but read shows all entries. I should probably check for hidden entries too \u2014 read probably shows all entries including hidden ones. There were 3 entries: evidence/, openapi-2.4.5.json, README.md. So the only top-level directory is evidence/.\n\nThis response is in English, which is the user's language, so no pre-send mixed-language check is needed (the instructions say \"before sending a message containing body text in a language other than the user's\"). The user is writing in English, and I'm replying in English. No check needed.",
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 37,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526252ea002myWnl18nT5b5Cq",
+  "created": 1796678505194,
+  "type": "session.text.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "text": "Here is the report based on `README.md` and the directory listing (nothing was modified, no builds/tests run, no external services accessed):\n\n**Title:** ADR\u2013OpenCode HTTP Integration Proof of Concept\n\n**Main purpose:** To verify whether the installed OpenCode instance (v2.4.5, a managed service on 127.0.0.1) can serve as a programmatically controlled execution environment for the ADR project via its HTTP API \u2014 accepting an external read-only task, executing it, exposing progress through events, and returning the result, without disturbing any running instance or session. The README notes it is an isolated technical experiment dated 2026-12-08, not an ADR architecture decision, and that all experiments use a dedicated session with a caller-supplied ID.\n\n**Top-level directories:** Only one \u2014 `evidence/` (contains artifacts of the verification runs: captured event streams, sanitized request/response samples, and command outputs). The other top-level entries are files: `README.md` and `openapi-2.4.5.json`."
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 38,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526252eb001CfCErUBWYSlW6C",
+  "created": 1796678505195,
+  "type": "session.step.streamed",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 39,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526252ec001E0YYR4pRdy0i7S",
+  "created": 1796678505196,
+  "type": "session.step.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "finish": "stop",
+   "rawFinish": "stop",
+   "tokens": {
+    "input": 455,
+    "output": 230,
+    "reasoning": 243,
+    "cache": {
+     "read": 6029,
+     "write": 0
+    }
+   },
+   "cost": 0
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 40,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_2526252f0001ZJkVm026nahS4q",
+  "created": 1796678505200,
+  "type": "session.execution.succeeded",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 41,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252631a50001Xsj82LxYsEW6Xj",
+  "created": 1796678556240,
+  "type": "session.execution.started",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 42,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252631a51001RwaqEjAYbEBU5T",
+  "created": 1796678556241,
+  "type": "session.execution.succeeded",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 43,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263c8460013yd9Dsx5eIg0Qt",
+  "created": 1796678600774,
+  "type": "session.inbox.enqueued",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "inboxID": "msg_adrpoc_int_1796678600",
+   "sessionID": "ses_adrpoc_1796678470",
+   "item": {
+    "type": "user",
+    "payload": {
+     "text": "Compose a detailed 2500-word essay about the history and design of compiler optimization techniques. Write entirely from your own knowledge. Do not use any tools, do not read or write files, do not access external services."
+    },
+    "delivery": "steer"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 44,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263c8480024ykuw3DRv32Fvr",
+  "created": 1796678600776,
+  "type": "session.execution.started",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 45,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263c84b0013RB3FzOLpUH6Lj",
+  "created": 1796678600779,
+  "type": "session.inbox.delivered",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "inboxID": "msg_adrpoc_int_1796678600"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 46,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263c9b4001NA1iAZtbhVWk64",
+  "created": 1796678601140,
+  "type": "session.step.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "agent": "build",
+   "model": {
+    "id": "Qwen4-35B-A3B-oQ4e-mtp",
+    "providerID": "omlx"
+   },
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "started": 1796678600782
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 47,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263c9b60012jDQSN28YzDJWG",
+  "created": 1796678601142,
+  "type": "session.step.first-token",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 48,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263c9b7001E3tJJhAv2J6z7z",
+  "created": 1796678601143,
+  "type": "session.reasoning.started",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 49,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263d051001NAInA7HJdTrTLi",
+  "created": 1796678602833,
+  "type": "session.reasoning.ended",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "text": "\nThe user is asking me to write a detailed 2500-word essay about the history and design of compiler optimization techniques, entirely from my own knowledge, without using any tools whatsoever.\n\nAccording to my instructions, I need to do a pre-send check when sending prose in a language other than the user's. The user is writing in English, and I'll be writing in English too. The rule says \"before sending a message containing prose in a language other than the user's language\" \u2014 since the user's language is English, and I'll be writing in English, this is the same language. So strictly speaking, this check applies to prose in a language other than the user's language. My message will be entirely in English, so the check is not required.\n\nWait, let me re-read: \"Why: mixed tokens make technical prose unreadable...\" and \"Mandatory pre-send check: The above rules are not sufficient on their own... Therefore, before sending a message containing prose in a language other than the user's language: 1. Write the message body to a temporary file. 2. Run: perl ~/.config/opencode/skills/no-mixed-language-words/check.pl FILE\".\n\nThe user is writing in English. My response will be entirely in English. So this is not prose in a language other than the user's language \u2014 it's",
+   "native": {
+    "reasoningField": "reasoning_content"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 50,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263d052001Euqqv16ZOWTq6j",
+  "created": 1796678602834,
+  "type": "session.step.streamed",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 51,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263d0530014Y46NKSSilxFtt",
+  "created": 1796678602835,
+  "type": "session.step.failed",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "error": {
+    "type": "aborted",
+    "message": "Step interrupted"
+   }
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 52,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_25263d054001ALmh6yTIUVFa32",
+  "created": 1796678602836,
+  "type": "session.execution.interrupted",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "reason": "user"
+  },
+  "durable": {
+   "aggregateID": "ses_adrpoc_1796678470",
+   "seq": 53,
+   "version": 1
+  }
+ },
+ {
+  "id": "evt_252624285001maI5162nJp1vYB",
+  "created": 1796678500997,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "ordinal": 0,
+   "delta": "\nThe user"
+  }
+ },
+ {
+  "id": "evt_252624369001DbP1fw2mKmwZ5I",
+  "created": 1796678501225,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_252623abc001SPQfzna7Ei57Kq",
+   "ordinal": 0,
+   "delta": " wants me to read the project's README. First, let me find it in the working directory."
+  }
+ },
+ {
+  "id": "evt_25262456b00374aLirucfalTyB",
+  "created": 1796678501739,
+  "type": "session.usage.updated",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "cost": 0,
+   "tokens": {
+    "input": 5816,
+    "output": 97,
+    "reasoning": 22,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_2526246c400173VuccSthDLGE5",
+  "created": 1796678502084,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "ordinal": 0,
+   "delta": "\nThe"
+  }
+ },
+ {
+  "id": "evt_252624797001JCoe6qj0OLaV4l",
+  "created": 1796678502295,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262456f001zXhHDJKIEx1tpd",
+   "ordinal": 0,
+   "delta": " directory contains the following: `evidence/`, `openapi-2.4.5.json`, `README.md`. Let's read the README."
+  }
+ },
+ {
+  "id": "evt_2526248380019msl5tGQo3zVgZ",
+  "created": 1796678502456,
+  "type": "session.usage.updated",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "cost": 0,
+   "tokens": {
+    "input": 6037,
+    "output": 144,
+    "reasoning": 54,
+    "cache": {
+     "read": 5812,
+     "write": 0
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_252624a0b001EJ6h2wPg2k7OHg",
+  "created": 1796678502923,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": "\nThe"
+  }
+ },
+ {
+  "id": "evt_252624adb001RHUbaMjPKXdG22",
+  "created": 1796678503131,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " user asked for the title, the main purpose, and the names of the top-level directories. Top-level directories: the directory listing showed \"evidence/\" (a"
+  }
+ },
+ {
+  "id": "evt_252624baa00110gnjGCKHm1jLk",
+  "created": 1796678503338,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " directory), \"openapi-2.4.5.json\" (a file), and \"README.md\" (a file). In other words, the only top-level directory is `evidence/`. Let me confirm there are no hidden"
+  }
+ },
+ {
+  "id": "evt_252624c7d001u8FUqeu6pLOORp",
+  "created": 1796678503549,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " directories \u2014 the listing showed 3 entries, and glob didn't display hidden files by default, but read shows \"entries 1-3\" out of a total"
+  }
+ },
+ {
+  "id": "evt_252624d4d001Al2HrLJCzaa3kt",
+  "created": 1796678503757,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " of 3. I could also check hidden directories, but read shows all entries. I should probably check for hidden entries too \u2014 read probably shows all entries including hidden ones. There were"
+  }
+ },
+ {
+  "id": "evt_252624e1d001gEHDLhOTq7xbmz",
+  "created": 1796678503965,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " 3 entries: evidence/, openapi-2.4.5.json, README.md. So the only top-level directory is evidence/.\n\nThis response is in English, which is the user's language, so no pre-send mixed-language"
+  }
+ },
+ {
+  "id": "evt_252624ef1001Tf6nx2zm7E1qxl",
+  "created": 1796678504177,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " check is needed (the instructions say \"before sending a message containing body text in a language other than the user's\"). The user is writing in English, and I'm rep"
+  }
+ },
+ {
+  "id": "evt_252624f6d001OS5LV4BaivUK0A",
+  "created": 1796678504301,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": "lying in English. No check needed."
+  }
+ },
+ {
+  "id": "evt_252624fd4001Uem5iL0HzQlj11",
+  "created": 1796678504404,
+  "type": "session.text.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": "Here is the report based on `README.md` and the directory listing (nothing was modified, no builds/tests run, no external services accessed):"
+  }
+ },
+ {
+  "id": "evt_2526250a1001U736UA0HaNRmvK",
+  "created": 1796678504609,
+  "type": "session.text.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": "\n\n**Title:** ADR\u2013OpenCode HTTP Integration Proof of Concept\n\n**Main purpose:** To verify whether the installed OpenCode instance (v2.4.5, a managed service on 127.0.0.1) can serve as"
+  }
+ },
+ {
+  "id": "evt_252625176001xfJXkfakDpfA0z",
+  "created": 1796678504822,
+  "type": "session.text.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " a programmatically controlled execution environment for the ADR project via its HTTP API \u2014 accepting an external read-only task, executing it, exposing progress through events, and returning the result, without disturbing any running instance or session. The README notes it"
+  }
+ },
+ {
+  "id": "evt_252625247001vd6OyIDssewAQ0",
+  "created": 1796678505031,
+  "type": "session.text.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " is an isolated technical experiment dated 2026-12-08, not an ADR architecture decision, and that all experiments use a dedicated session with a caller-supplied ID.\n\n**Top-level directories:**"
+  }
+ },
+ {
+  "id": "evt_2526252ea001Y5WpDHyFdRbS8E",
+  "created": 1796678505194,
+  "type": "session.text.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25262483e001z1wSpmt313uQav",
+   "ordinal": 0,
+   "delta": " Only one \u2014 `evidence/` (contains artifacts of the verification runs: captured event streams, sanitized request/response samples, and command outputs). The other top-level entries are files: `README.md` and `openapi-2.4.5.json`."
+  }
+ },
+ {
+  "id": "evt_2526252ed001NsFX385nYG5Qnh",
+  "created": 1796678505197,
+  "type": "session.usage.updated",
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "cost": 0,
+   "tokens": {
+    "input": 6492,
+    "output": 374,
+    "reasoning": 297,
+    "cache": {
+     "read": 11841,
+     "write": 0
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_25263ca1e001riIp8xEObNkk9u",
+  "created": 1796678601246,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": "\nThe"
+  }
+ },
+ {
+  "id": "evt_25263caef001xJKwWJsYTZ946T",
+  "created": 1796678601455,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": " user is asking me to write a detailed 2500-word essay about the history and design of compiler optimization techniques, entirely from my own"
+  }
+ },
+ {
+  "id": "evt_25263cbcb001UIj9QMLsHqBka3",
+  "created": 1796678601676,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": " knowledge, without using any tools whatsoever.\n\nAccording to my instructions, I need to do a pre-send check when sending prose in a language other than the user's. The user is writing in English, and I'll"
+  }
+ },
+ {
+  "id": "evt_25263cc9e001jRz3vwOUu1HjuG",
+  "created": 1796678601886,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": " be writing in English too. The rule says \"before sending a message containing prose in a language other than the user's language\" \u2014 since the user's language is English, and I'll be"
+  }
+ },
+ {
+  "id": "evt_25263cd7e001Y0a8ntjclecZWC",
+  "created": 1796678602110,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": " writing in English, this is the same language. So strictly speaking, this check applies to prose in a language other than the user's language. My message will be entirely in English, so the"
+  }
+ },
+ {
+  "id": "evt_25263ce51001sFKBv050ef6aHH",
+  "created": 1796678602321,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": " check is not required.\n\nWait, let me re-read: \"Why: mixed tokens make technical prose unreadable...\" and \"Mandatory pre-send check: The above rules are not sufficient on their"
+  }
+ },
+ {
+  "id": "evt_25263cf2700157J2YhGcb5IzK4",
+  "created": 1796678602535,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": " own... Therefore, before sending a message containing prose in a language other than the user's language: 1. Write the message body to a temporary file. 2. Run: perl ~/.config"
+  }
+ },
+ {
+  "id": "evt_25263cff9001N2m6nFFQobIxym",
+  "created": 1796678602745,
+  "type": "session.reasoning.delta",
+  "location": {
+   "directory": "/Users/billy/Documents/adr-opencode-poc-2026-12-08"
+  },
+  "data": {
+   "sessionID": "ses_adrpoc_1796678470",
+   "assistantMessageID": "msg_25263c84d0013zzND7mg1PqUjU",
+   "ordinal": 0,
+   "delta": "/opencode/skills/no-mixed-language-words/check.pl FILE\".\n\nThe user is writing in English. My response will be entirely in English. So this is not prose in a language other than the user's language \u2014 it's"
+  }
+ }
+]

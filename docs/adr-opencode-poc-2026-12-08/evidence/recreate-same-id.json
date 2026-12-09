@@ -1,0 +1,1 @@
+{"data":{"id":"ses_adrpoc_1796678470","projectID":"dd9773d299a0ab53926010045007a89627b44bf3","cost":0,"tokens":{"input":0,"output":0,"reasoning":0,"cache":{"read":0,"write":0}},"time":{"created":1796678470277,"updated":1796678470277},"title":"ADR PoC — read-only verification task","location":{"directory":"/Users/billy/Documents/adr-opencode-poc-2026-12-08"}}}
