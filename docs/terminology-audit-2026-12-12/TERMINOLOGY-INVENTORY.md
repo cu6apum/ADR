@@ -5,6 +5,15 @@ normative definitions of its own; every definition below is quoted from a source
 document. The glossary is drafted only after this inventory is reviewed and
 approved (Owner direction, 2026-12-11).
 
+**Revision 2 — 2026-12-12.** Owner verdict on revision 1: working basis
+**accepted**, not yet fully ready for the Glossary transition. Five corrections
+applied in this revision (B4 service, B7 Orchestrator, C3 Task/task, D9
+established, E2 provider), each marked with the Owner's position. A second pass
+over the three document groups the first pass did not cover is recorded in
+**Part G** (`component-boundaries.md`, `principles.md`, ARCH-PROPOSAL-007 and
+its sibling task record). The Glossary organization instruction is recorded
+before the closing section. Awaiting Owner review of this revision.
+
 **Date:** 2026-12-12
 **Method:** direct reading of all sources plus case-insensitive occurrence counts
 and context extraction. No term was classified from memory; every sense listed
@@ -25,10 +34,11 @@ below is backed by a quoted location.
 | REG | `docs/identifier-register.md` (223) |
 
 Adjacent documents noted but not inventoried (outside the Owner's stated scope):
-`docs/open-arch-questions/ADR-provenance.md`, `docs/architecture/principles.md`,
-`docs/architecture/component-boundaries.md`, ARCH-PROPOSAL-006/007, the
-boundary-establishment task documents. Flagged below if they carry terminology
-weight.
+`docs/open-arch-questions/ADR-provenance.md`, ARCH-PROPOSAL-006 and its task
+record. **Revision 2:** the Owner-directed second pass added `component-boundaries.md`,
+`principles.md` (empty — see G1), ARCH-PROPOSAL-007
+(`task-management-component-boundary.md`) and its sibling record
+`task-management-boundary-establishment-task.md`; findings are in Part G.
 
 **Flag legend:**
 
@@ -334,13 +344,19 @@ services, processes, or agents"; STD §2 "service interfaces" (an interface type
 within the standard's scope); STD §6 "adopted into service" (production usage).
 Empty stub: `docs/architecture/contracts/application-service.md` (0 bytes).
 
-**Flags:** `[UNDEF]`. The Owner's proposed definition — a running program process,
-or the service it provides (translated from the Owner's Russian formulation) — has
-no anchor in any source document.
-"Service" appears only inside enumerations of implementation forms that the
-documents deliberately leave open. The glossary either defines it or records that
-ADR does not currently use it as a term of art — and the stub filename
-`application-service.md` must then be reconciled with whichever decision is made.
+**Flags:** `[UNDEF]`. **Owner review 2026-12-12 (correction 4):** the earlier
+proposed definition — a running program process, or the service it provides —
+conflated **two distinct concepts** (process and service). They must not be merged
+into one definition. The Owner is not convinced that ADR currently needs
+`service` as a normative term at all.
+
+**Recorded position:** `service` may remain an ordinary word and is **not entered
+into the architectural dictionary as a standalone entity** unless a real need
+arises. "Service" appears only inside enumerations of implementation forms that
+the documents deliberately leave open, which supports that position. Consequence
+for the cleanup track: the stub filename `application-service.md` (E1) must be
+reconciled with this decision — either renamed to an established term or removed
+in the separate stub cleanup after terminology agreement.
 
 ### B5. tool
 
@@ -385,7 +401,10 @@ for a test fixture. The glossary must separate them (or rename the test usage).
 
 **Occurrences:** L1=11, L2=13, L3=20, L4=4, C2=1, C3=6.
 
-**Category placement per source (this is the key cross-category term):**
+**Three architectural contexts (Owner review 2026-12-12, correction 1: these are
+the categories; the contract-side characterisation below is a relation, not a
+fourth category — recording it as one would create a new category confusion
+while removing an old one):**
 
 - L1 §4.2 — *future system*: "understood as the **future** central intellectual
   and coordinating system of ADR… an architectural subject that uses and
@@ -403,6 +422,10 @@ for a test fixture. The glossary must separate them (or rename the test usage).
   coordination and integration across functional areas; does not own intellectual
   content, independent assessment, or Owner acceptance. §9.1: authority scales
   with irreversibility/radius/externality.
+
+**Contract-side characterisation (a relation to contracts, recorded separately so
+as not to create a new category confusion):**
+
 - C3 — *consumer and decision-holder*: §1.2 Consumer "Any authorized actor (the
   Orchestrator, or another authorized component)"; §1.2 "Engineering decision…
   belongs to the Orchestrator's intellectual responsibility (Level 2). Task
@@ -410,13 +433,15 @@ for a test fixture. The glossary must separate them (or rename the test usage).
 - C2 §8: "An Orchestrator-produced integrated result MUST be stored as an
   independently identifiable stored object."
 
-**Flags:** `[XCAT]` — the term legitimately appears in four categories (future
-system / functional role / architectural element / contract consumer). The
-sources do not contradict each other — each level speaks in its own category and
-L2's rule explicitly bounds L2 usage — but nothing states the cross-level rule.
-The glossary entry must carry: which sense applies at which level, and the
-invariants (not a peer area; not a model; not the current harness; role
-assignment dynamic).
+**Flags:** `[XCAT]` — the term appears in three architectural categories (future
+system / functional role / architectural element) plus a contract-side relation
+(consumer/decision-holder). The sources do not contradict each other — each level
+speaks in its own category and L2's rule explicitly bounds L2 usage — but nothing
+states the cross-level rule, and the reader is currently left to reconstruct the
+relations between the meanings. The glossary entry must carry: which sense applies
+at which level, **explicit transition rules between the senses** (Owner question
+3, 2026-12-11: the rules must be explicit, not implied), and the invariants (not
+a peer area; not a model; not the current harness; role assignment dynamic).
 
 ### B8. executor
 
@@ -572,14 +597,27 @@ dependency rather than freeze the definition prematurely.
    dependencies, ordering, parallelism"; L3 §6.2.4 (Task Management as element);
    C2 §8 "Task lifecycle", "Completing, cancelling, or failing a Task".
 
-**Flags:** `[MULTI]` — capitalised "Task" consistently denotes the domain
-entity; lower-case "task" in L1/L2 denotes work items. **Nowhere is it stated
-that Level 2's "executable tasks" are the same objects as `adr::core::Task`** —
-L3 §6.2.4 makes Task Management responsible for "Task entities" while L2 §3.3
+**Flags:** `[MULTI]`. **Owner review 2026-12-12 (correction 3):** the
+capitalisation difference is a real signal but **must not become the normative
+rule** — casing can depend on context and editorial style, so it cannot carry a
+normative distinction by itself.
+
+**Recorded resolution path:** two explicit concepts are required, independent of
+casing:
+
+- **Task entity** — the domain entity (`adr::core::Task`, governed by
+  ADR-CONTRACT-001/003).
+- **Engineering work item** — the unit of engineering activity described in
+  Levels 1–2 (L1 §5.4 task records; L2 §3.3 "executable tasks").
+
+**The relation between the two concepts remains open.** Nowhere is it stated that
+Level 2's "executable tasks" are the same objects as `adr::core::Task` — L3
+§6.2.4 makes Task Management responsible for "Task entities" while L2 §3.3
 describes task formation as an Intellectual Work / Execution Management
 responsibility. The convergence is plausible (Task Management exists precisely to
 control such records) but is an inference, not a recorded decision. The glossary
-must state the relation explicitly or record it as open.
+carries the two concepts as distinct entries (Class 2 distinction) and records
+the relation as open (Class 3), with the deciding document named.
 
 ### C4. Domain
 
@@ -880,12 +918,29 @@ document-type name, and the three identifier families.
   and 2 or by previously adopted Level 3 decisions. It does **not** mean that the
   corresponding mechanisms must already have been implemented."
 
-**Flags:** `[DEF]`, `[OK]` — but note the two definitions sit in different
-sections (§6 marker vs §3.3 criterion sense) and use "established" with slightly
-different force ("exists in the current implementation" vs "defined by adopted
-decisions"). The glossary should record both and state where each applies. This
-matters directly for SOS: CONTRACT-002 §13 and the inventory must not call SOS
-"established" in either sense.
+**Flags:** `[DEF]` — and, per **Owner review 2026-12-12 (correction 5)**, this is
+a **genuine collision, not a contextual variation**: one word denotes two
+different maturity states. It must **not** be resolved by a single glossary
+paragraph.
+
+**Recorded position:** consider renaming one of the two statuses — candidate:
+**Implemented** for "exists in the current implementation" (L3 §6 marker) and
+**Established** for "defined by adopted decisions, not necessarily implemented"
+(L3 §3.3 sense). This is a **candidate fix to the original Level 3** — a
+protected document; any change requires Owner authorisation and is tracked
+separately from the glossary.
+
+**Evidence from the second pass (Part G, G5):** the committed Task Management
+records already use the second sense — the task document's status is "Established
+and recorded… The boundary is decided and recorded; **not implemented**";
+`component-boundaries.md` uses "established fact, provisional mechanism" and
+"not yet established" (graph consistency); ARCH-PROPOSAL-007 §7: "nothing is
+established and nothing is recorded" / "the boundary must be both established and
+recorded". The rename candidate therefore matches how the records already use the
+word.
+
+This matters directly for SOS: CONTRACT-002 §13 and the inventory must not call
+SOS "established" in either sense until the collision is resolved.
 
 ---
 
@@ -920,16 +975,29 @@ terms that no governing document establishes:
 
 1. *Model provider* — replaceable source of intellectual capabilities (L2 §2,
    L3 §6.3/§10).
-2. *The provider* in C2 — **the Stored Object Storage component itself**: "The
-   provider is responsible for: accepting and persistently storing stored object
-   content…" (C2 §2, ten occurrences). Here "provider" names a software
-   component, not a capability source.
+2. *The provider* in C2 — "The provider is responsible for: accepting and
+   persistently storing stored object content…" (C2 §2, ten occurrences).
+   **Owner review 2026-12-12 (correction 2): the earlier reading — that
+   "provider" in C2 names the Stored Object Storage software component itself —
+   was a premature conclusion.** The contract describes the provider's
+   responsibility; it does not follow that the provider is necessarily a
+   standalone software component, especially while SOS's architectural placement
+   is itself an open question (S1).
 3. *Stub-name providers* — memory-provider, skill-provider, llm-provider (E1).
 
-`[MULTI]`/`[XCAT]`: the same word denotes a capability source (L2/L3), a storage
-component (C2), and prospective contract subjects (stubs). The glossary must
-separate these or C2's usage must be read as contract-internal shorthand — which
-nothing currently states.
+**Proposed formulation (Owner review 2026-12-12; a proposal, not an approved
+definition):** *Provider — the party that implements the provision of the
+capability described by the contract. Its concrete architectural and software
+form is determined separately.*
+
+`[MULTI]`: the same word denotes a capability source (L2/L3), the contract-side
+party in C2 (form undetermined), and prospective contract subjects (stubs).
+Second-pass evidence (G7): "provider" has **zero occurrences** in
+`component-boundaries.md`, ARCH-PROPOSAL-007, and the boundary-establishment task
+record — the term lives only inside C2 and the stub names, so the tension is
+contract-internal, which supports the weakened formulation. The glossary must
+separate these referents or record C2's usage as contract-internal shorthand —
+which nothing currently states.
 
 ### E3. Contract location split
 
@@ -989,16 +1057,16 @@ should collect them rather than invent new ones:
 | B1 | role | role | partial (L2 §2 rule) | 3 | MULTI | high |
 | B2 | agent / participant / actor | agent | partial (STD §8/§10.1) | 3 words, overlapping | SYN, XCAT | high |
 | B3 | model | model | partial (L2 §2) | 2 unrelated | MULTI | **high** — most overloaded word |
-| B4 | service | service | **no** | enumeration-only | UNDEF | high — stub name depends on it |
+| B4 | service | service | **no** | enumeration-only | UNDEF | decision recorded 2026-12-12: ordinary word; no normative entry unless need arises |
 | B5 | tool | tool | partial (L1 §4.1, L3 §6.3) | 2 (minor) | MULTI | medium |
 | B6 | harness | — | **no** | 2 unrelated | MULTI, UNDEF | medium |
-| B7 | Orchestrator | role + element + future system | per-level | 4 placements | XCAT | **high** — cross-category rule missing |
+| B7 | Orchestrator | 3 architectural contexts + contract-side relation | per-level | 3 contexts + relation | XCAT | **high** — transition rules between senses must be explicit |
 | B8 | executor | role + resource class | partial (L2 §2 rule) | 3 placements | XCAT | high |
 | B9 | auditor | role | partial | 1 + stub-name conflict | SYN (evaluator) | high |
 | B10 | Owner / owner | participant vs ownership | yes for Project Owner (STD §10.1) | 2 | MULTI | medium |
 | C1 | artifact / Approved Artifact | artifact | **yes (C2 §1.1, L1 §5.5)** | status vs content | DEF, OK | anchor |
 | C2 | stored object | stored object | **yes (C2 §1.1)** | 1 | DEF, OK (C2-dependent) | anchor |
-| C3 | Task / task | — | domain entity de facto | 2 (entity vs work item) | MULTI | **high** — relation unrecorded |
+| C3 | Task entity / engineering work item | — | two concepts required | 2 | MULTI | **high** — casing is not the rule; relation open |
 | C4 | Domain | architectural element | yes (L3 §6.1) | 1 | OK | note name mapping |
 | C5 | repository | element + category contrast | yes (L3 §6.1) | 3 | MULTI minor | medium |
 | C6 | interaction thread | — | **no** | 1 (undefined) | UNDEF | high — load-bearing in C2 |
@@ -1013,22 +1081,185 @@ should collect them rather than invent new ones:
 | D7 | consumer / producer | — | yes (C3 §1.2) | 1 | DEF, OK | anchor |
 | D8 | ADR (name) | — | **yes (L1 §4.7)** | 2 + 3 families | DEF, OK | mandated by L1 §4.7 |
 | D9 | established / defined here / deferred | — | yes (L3 §3.3, §6) | 2 near-senses | DEF + note | medium — matters for SOS |
+| D9 | established / defined here / deferred | — | yes (L3 §3.3, §6) | **2 maturity states — collision** | DEF, collision | **high** — rename candidate (Implemented / Established); Level 3 fix candidate |
 | E1–E4 | stub names, provider senses, directory split, undefined load-bearing terms | — | — | — | see Part E | high |
+| G1–G8 | second-pass findings (CB, principles, AP7 + task record) | — | — | — | see Part G | high |
+
+---
+
+## Part G — second pass (Owner instruction, 2026-12-12)
+
+The first pass did not cover three document groups the Owner identified as
+material for the terms boundary, component, ownership, and provider. This part
+records that pass. Sources read in full:
+
+| Short | File | Lines |
+|---|---|---|
+| CB | `docs/architecture/component-boundaries.md` | 194 |
+| — | `docs/architecture/principles.md` | **0 (empty)** |
+| AP7 | `docs/architecture/task-management-component-boundary.md` (ARCH-PROPOSAL-007) | 370 |
+| TASK | `docs/architecture/task-management-boundary-establishment-task.md` | 232 |
+
+TASK is included as the sibling record of ARCH-PROPOSAL-007 (the proposal-plus-task
+pair is one record; AP7 §9 cites it as the precedent form). Flagged here so the
+Owner can strike it from scope if a different inclusion was intended.
+
+### G1. principles.md is empty — same class as the stubs
+
+`docs/architecture/principles.md` is a 0-byte file. `docs/bookmarks.md` already
+flags it: "Design principles: `docs/architecture/principles.md` (⚠ currently
+empty — not a source of truth yet)". It is not a terminology source. Like the
+contract stubs (E1), it is a file suggesting a concept that no document
+establishes; the Owner's stub ruling (separate cleanup after terminology
+agreement) applies to it as well.
+
+### G2. A sixth capability usage — the scope guardrail (feeds A2)
+
+AP7 §3 quotes the project scope guardrail: "Do not turn functional capabilities
+into assumed software components" (`.agents/skills/adr-scope-discipline/SKILL.md`,
+rule 3 — outside `docs/`). This is a prohibitive use of "functional
+capabilities": capability is precisely what must not be automatically converted
+into a component. It reinforces A2 — the resolution of "functional capability"
+feeds boundary reasoning directly (SOS S1: C2 §13 calls SOS "a bounded
+capability" while also "a standalone software component").
+
+### G3. "layer" joins the undefined-term family (feeds E4)
+
+AP7 §2.4: "Composition Root is not an established element… It is therefore a
+**layer name**, not a unit that currently exists in the architecture" (AQ-001
+names five technical layers and states that "not every Level 3 architectural
+element maps to one layer"). Related uses: STD §3.1 requires "Architectural
+layer and component ownership" in contract identity; AP7 Group 1 ties namespace
+`adr::app` to "Application layer per AQ-001". So "layer" is used in STD, AQ-001,
+and AP7 but defined nowhere. Layer vs element vs component needs a glossary
+decision or an open-term record (Class 3).
+
+### G4. Contract ≠ component and responsibility ≠ component rules (reinforce A4, D2, D3)
+
+- AP7 §4 B Ground 1: "a distinct **contract** is not a distinct **component**,
+  and the two are not the same claim."
+- AP7 §3 Problem 2: "The argument 'Task Management is an independent
+  architectural responsibility, therefore it needs its own component' does not
+  hold" — quoting C3 §2.2. A boundary justified on responsibility separation
+  alone "would therefore be reasoning in a circle"; the boundary must be
+  justified by recorded invariants.
+
+These are existing anchors for the glossary's Class 2 distinctions
+(responsibility / element / component; contract / component).
+
+### G5. "established" in committed records already uses sense 2 (evidence for correction 5)
+
+- TASK status: "**Established and recorded — 2026-12-10**… The boundary is
+  decided and recorded; **not implemented** — no CMake target, header, source,
+  or test was created."
+- CB: "established fact, provisional mechanism"; consistency with the **actual**
+  build dependency graph "is **not yet established**".
+- AP7 §7: "Until this happens, nothing is established and nothing is recorded";
+  "the boundary must be both established and recorded".
+
+The collision recorded at D9 is therefore already live in committed records, and
+the rename candidate (Implemented = exists in code; Established = decided and
+recorded) matches actual usage. The Level 3 fix remains a candidate requiring
+Owner authorisation (protected document).
+
+### G6. CB/AP7 terminology for boundary, ownership, namespace, role
+
+- **component inventory**: CB header — "This document is the component
+  inventory for ADR" (the D4 anchor in practice); AP7 and TASK each use "component
+  inventory" 17 times as the recording destination required by STD §2.
+- **ownership**: CB intro — "the ownership and dependency relationships between
+  the CMake targets"; the "Owns" column; object-ownership usage ("does not
+  acquire ownership, extend its lifetime, destroy it, or transfer it" — the A1
+  injection contract). B10 sense 2 confirmed; no new sense found.
+- **namespace**: CB — "identity — namespace `adr::app`, primary type
+  `adr::app::TaskManagement`"; AP7 Group 1 — "Namespace | `adr::app` …
+  **Derived, not assumed**". Namespace carries component identity and layer
+  affiliation, never privacy: C1 §2 "a namespace is not an encapsulation
+  boundary"; STD §2 "not merely by file names, directory structure, C++ access
+  specifiers, or namespace names". AP7 §8.2 makes the same point for `adr::app`
+  and `src/app/`.
+- **role**: CB — "this is the composition/wiring role, whose assembly…" — a
+  fourth context for B1 (wiring role), alongside functional role (L2 §2),
+  emergent specialized role (L1 §4.3), and governance role (STD §10.1).
+- **boundary**: CB/AP7/TASK use boundary 16/36/31 times — the documents where
+  D3's senses were exercised hardest (component boundary, declared graph edge,
+  invariant, include root). The corrective-pass history is itself evidence that
+  sense 1 (component boundary) and sense 3 (responsibility boundary) must be
+  kept apart.
+
+### G7. "provider" absent from the second-pass group
+
+Zero occurrences in CB, AP7, TASK. The term lives only inside C2 and the stub
+names — cited in E2 (correction 2) as support for the weakened formulation.
+
+### G8. Record-level status vocabulary (note, not a glossary target)
+
+TASK/CB/AP7 use a status vocabulary — "Established and recorded", "met"/"unmet"
+(preconditions), "provisional CMake expression", "open (OQ-12)", "decided, not
+implemented". This vocabulary interacts with the D9 collision and should be
+checked against whatever rename is decided. Under the Owner's strict-terminology
+principle these are record-keeping words, not architectural terms; they are
+listed so the rename decision can see them, not proposed for the glossary.
+
+---
+
+## Glossary organization (Owner instruction, 2026-12-12)
+
+Recorded here so the glossary draft follows the agreed shape. The glossary is
+**not** an encyclopedia of every ADR noun.
+
+**Three classes of entries:**
+
+1. **Class 1 — normative terms.** Clear definition, category, relations to other
+   concepts, source of authority.
+2. **Class 2 — distinctions.** Pairs and groups of terms that must not be mixed:
+   area / responsibility / element / component; model / domain model; Task
+   entity / engineering work item.
+3. **Class 3 — open terms.** Used in documents but without an approved
+   definition yet. The entry states the context and names the document where the
+   decision must appear.
+
+**Two governing rules:**
+
+- The glossary must not become a way of accepting architectural decisions
+  retroactively. If a term requires an architectural decision, it stays open
+  (Class 3).
+- Strict terminology only where architectural boundaries, responsibility,
+  authority, and contracts depend on it. Everything else stays ordinary language.
+  A dictionary that must be maintained separately from the system is the coral
+  reef this project is trying to avoid.
+
+**Owner rulings on structural findings (tracked separately, not automatically
+glossary entries):**
+
+| Finding | Ruling |
+|---|---|
+| Empty contract stubs (E1) | Separate cleanup after terminology agreement |
+| Contract directory split (E3) | Documentation problem |
+| interaction thread (C6) | Record as open term; do not invent a definition |
+| execution activity (C7) | Same |
+| resource (E4) | Define only if a real need appears |
+| harness (B6) | Separate LLM harness from test harness |
+| principles.md empty (G1) | Same class as the stubs; separate cleanup |
 
 ---
 
 ## What this inventory deliberately does not do
 
 - It proposes no definitions. Every "definition" above is a quote from a source.
+  Where the Owner's review proposed a formulation (E2 provider), it is marked as
+  a proposal, not an approved definition.
 - It resolves no open question. The flags mark questions; the Owner's review
-  decides them.
+  decides them. Where the Owner has ruled (corrections 1–5 and the Part F
+  rulings), the ruling is recorded as a position with its evidence.
 - It does not touch any source document. No file outside this working directory
   was modified.
 - It does not adopt the Owner's category table as normative; the table is the
   review lens, and where a source disagrees (e.g. A2, B7), the disagreement is
   recorded, not smoothed over.
 
-**Next step per Owner direction:** independent review of this inventory; then
-the glossary (single ADR Glossary with normative definitions); only after Owner
-approval of the glossary — corrections to source documents, and then the
+**Next step per Owner direction (revised 2026-12-12):** Owner review of this
+revision; then the glossary draft in the three recorded classes; only after
+Owner approval of the glossary — corrections to source documents (including the
+D9 rename candidate, if adopted), the separate stub cleanup, and then the
 resumed Stored Object Storage boundary work.
