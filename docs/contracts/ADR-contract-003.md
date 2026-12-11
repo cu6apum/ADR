@@ -143,7 +143,7 @@ The caller proposes the next state. Task Management does **not** decide whether 
 
 **Postcondition.** On `Applied`, the current state equals `proposedNextStatus` (or is unchanged for a same-state no-op); on any other outcome, the stored state is unchanged.
 
-**Exception safety.** Strong — on any failure the prior stored state is fully preserved (ADR-CONTRACT-001 §6.2/§6.3).
+**Exception safety.** Strong for failures before and during the Repository write — on any such failure the prior stored state is fully preserved (ADR-CONTRACT-001 §6.2/§6.3). Exceptions outside the contract's error categories (§6.3) that could escape after a successful write are not covered by this guarantee; the phase-qualified semantics are stated in §7.1.
 
 This operation enforces the controlled boundary: the Domain checks the transition (§2.1), the Repository writes only the result of a permitted operation (§2.1), and Task Management reports admissibility only — it never advises or decides whether the transition should occur (§2.3, §1.2).
 
@@ -216,9 +216,12 @@ An error MUST NOT be reported as a successful operation result, and a `NotPermit
 
 ### 7.1 Exception safety and atomicity, per operation
 
-- **`Create`:** strong. On any failure the prior repository state is fully preserved and no record is created; a conflict on an existing `id` leaves the existing record unchanged.
+The strong guarantee below is stated per phase of an operation: failures before the Repository write, the write itself, and completion after a successful write. It is not inferred from the Repository guarantee alone (ADR-CONTRACT-001 §6.2/§6.3), which covers the write phase only.
+
+- **`Create`:** strong for failures before and during the Repository write. An invalid `id`/`description` is rejected before any Repository access (§5.1, §6.3 category 1): no record is created and stored state is unchanged. A failure of the existence-check read (§4.1) occurs before any write: stored state is unchanged. If the Repository write fails, the prior repository state is fully preserved and no record is created (ADR-CONTRACT-001 §6.2 strong guarantee). A conflict on an existing `id` leaves the existing record unchanged.
 - **`Get`:** non-mutating. It never changes logical repository contents; on an infrastructure failure it throws and returns no half-read Task.
-- **`Transition`:** strong. The Domain check runs on a copy obtained from `Get`; the Repository is written at most once, and the Repository's strong guarantee (ADR-CONTRACT-001 §6.2/§6.3) preserves the prior state on failure. A non-success outcome leaves stored state unchanged.
+- **`Transition`:** strong for failures before and during the Repository write. The Domain check runs on a copy obtained from `Get` (a non-mutating read), so an invalid `proposedNextStatus` is rejected before any write (§5.1, §6.3 category 1) and a Domain-check failure leaves stored state unchanged with no write having occurred. A read failure occurs before any write: stored state is unchanged. The Repository is written at most once, and if the write fails the Repository's strong guarantee (ADR-CONTRACT-001 §6.2/§6.3) preserves the prior state. A non-success outcome (`NotPermitted`, `NotFound`) leaves stored state unchanged.
+- **Completion after a successful write.** After the Repository write succeeds, the operation's remaining work is to return its result; no further state change occurs. No exception of this contract's error taxonomy (§6.3) can escape at that point: category 1 (`std::invalid_argument`) is rejected before any write, and category 2 (`StorageError`) arises only from the Repository write, which has already succeeded. Exceptions outside the taxonomy — for example, `std::bad_alloc` while constructing the returned `Task` copy, a failure mode recognised in ADR-CONTRACT-001 §6.3 — are **not covered** by this guarantee; behaviour for such an exception after a committed write is unspecified. The contract does not require that no exception escape after a successful write, and makes no claim beyond the phases stated above.
 
 ### 7.2 Persistence and adapter-specific durability
 
@@ -242,7 +245,7 @@ Neither the Domain nor the Repository adapters provide thread-safety; concurrent
 
 Retry behaviour follows from the per-operation guarantees (§7.1) and the idempotency claims (§7.5); it is not inferred from the absence of asynchronous operations.
 
-- **After a failure (exception).** `Create` and `Transition` carry the strong guarantee (§7.1): on any failure the prior stored state is fully preserved (`Create`: no record is created; `Transition`: the existing record is unchanged), so retrying the same operation re-attempts from the preserved state. `Get` is non-mutating (§7.1). A retry after a thrown failure is therefore safe — no partial state results.
+- **After a failure (exception).** A retry after an exception is safe only insofar as the failed call did not commit its state change before the exception escaped. For every exception of this contract's error taxonomy (§6.3), that condition holds: such exceptions arise only before or during the Repository write, and the strong guarantee (§7.1) preserves the prior stored state in both phases (`Create`: no record is created; `Transition`: the existing record is unchanged), so retrying re-attempts from the preserved state. For exceptions outside the taxonomy (§7.1 — completion phase), the preceding call may have committed its state change before the exception escaped; retry safety for such an exception is not guaranteed. `Get` is non-mutating (§7.1); a retry after any exception it throws has no effect on stored state. No partial state results from a failed operation in either case.
 - **`Create`.** A retry after success returns `Conflict` and changes no state (§7.5): repeated calls converge to the same stored state (the Task exists), though the returned result differs (`Created` then `Conflict`).
 - **`Transition`.** A retry with the same `id` and `proposedNextStatus` is a same-state no-op after the first application (§7.5): repeated application converges to the same state and returns `Applied`. This holds **only when no intervening operation changes the Task state**; if the state changed between calls, retry safety is not guaranteed (§7.5).
 - **`Get`.** Non-mutating (§7.1); a retry has no effect on stored state.
@@ -291,7 +294,7 @@ Applicable verification includes:
 - **Control-is-not-a-decision tests:** no operation returns a recommendation, suggestion, or ranking; `Transition` returns only admissibility.
 - **Restore-vs-lifecycle test:** no operation lets a consumer restore arbitrary state through a `reconstitute`-like path; `reconstitute` is not exposed.
 - **Error-semantics tests:** the three categories (§6) are distinguishable — invalid input is observable as `std::invalid_argument` (category 1); a `NotPermitted` result is never an infrastructure error, and an infrastructure failure is never reported as `Applied`.
-- **Atomicity/exception-safety tests:** a failure leaves prior stored state unchanged (strong guarantee).
+- **Atomicity/exception-safety tests:** verify that, for failures before and during the Repository write, the prior stored state is unchanged — `Create`: no record is created; `Transition`: the existing record is unchanged (§7.1 strong guarantee). They do not establish a guarantee for exceptions outside the contract's error categories (§6.3) that escape after a successful write (the completion phase of §7.1).
 - **Independence tests:** a Task state change does not alter Stored Objects or interaction-thread state.
 
 ## 11. Explicitly out of scope
@@ -333,7 +336,7 @@ Establishing the concrete boundary is a Level 4 task and is a precondition for a
 - `Create`, `Get`, and `Transition` take their inputs by value — `id` for every operation, `description` for `Create`, and `proposedNextStatus` for `Transition` — and return `Task` **copies** by value. Task Management neither borrows nor retains caller-owned input data across a call, and no operation accepts a `Task` from the caller (consistent with ADR-CONTRACT-001 §6.1).
 - The caller owns the returned copy; Task Management retains ownership of its own stored copy. Mutating a returned copy does not change stored state.
 - No operation exposes or transfers ownership of internal storage. No caller-owned resource is retained or transferred.
-- **Copy-cost model.** Copying is part of the interface behaviour: every operation returns a `Task` copy by value (§4.4), and each returned copy is an independent value — mutating it does not change stored state (above). A copy carries the Task's fields as defined by the Domain model (§3); its size is bounded by the textual limits of §3.1 (at most 4096 bytes of `id`, at most 1 MiB of `description`), so the `description` field can dominate the size of a returned copy. No performance, allocation-count, or move-semantics guarantee is made; those are implementation concerns outside this contract.
+- **Copy-cost model.** Copying is part of the interface behaviour: the outcomes that carry a `Task` — `Created` and `Conflict` (`Create`), `Found` (`Get`), and `Applied` (`Transition`) — each return a `Task` copy by value (§4.4); `NotFound` and `NotPermitted` carry no Task. Each returned copy is an independent value — mutating it does not change stored state (above). A copy carries the Task's fields as defined by the Domain model (§3); the textual contribution of its fields is bounded by the limits of §3.1 (at most 4096 bytes of `id`, at most 1 MiB of `description`), so the `description` field can dominate the size of a returned copy. These limits bound only the textual contribution; they do not bound the complete in-memory size of a `Task` object (other fields — status and timestamps — also occupy space). No performance, allocation-count, or move-semantics guarantee is made; those are implementation concerns outside this contract.
 
 ## 14. Compatibility and versioning
 
