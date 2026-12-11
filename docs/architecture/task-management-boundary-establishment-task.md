@@ -1,7 +1,8 @@
 # Boundary Establishment Task — `adr_task_management` Component Boundary
 
-- **Bases on:** ARCH-PROPOSAL-007 (`task-management-component-boundary.md`), **Proposed — not approved**.
-- **Status:** **Not started.** Blocked on Owner approval of ARCH-PROPOSAL-007 and on the decisions recorded there in OQ-8, OQ-9, OQ-10 and OQ-12.
+- **Bases on:** ARCH-PROPOSAL-007 (`task-management-component-boundary.md`), option D.
+- **Status:** **Established and recorded — 2026-12-10.** Executed under Owner direction of 2026-12-10 («разумный следующий шаг — закрыть границу Task Management»; recording destination confirmed as `component-boundaries.md`). See §9 for the outcome record. The boundary is decided and recorded; **not implemented** — no CMake target, header, source, or test was created.
+- **Blocking questions at execution time:** OQ-8 — allocated by `docs/identifier-register.md` («Allocating it here is what confirms it»); **procedurally pending fixation** — final Owner confirmation is tied to commit, which is not authorised. OQ-9 — answered by the Owner direction: the recording destination is `component-boundaries.md`; the decision documents remain the existing proposal-plus-task pair. OQ-10 — confirmed by the shape of this task (boundary-establishment and recording, no code, no target) and the Owner direction. OQ-12 — **remains open**; per §3.2 it does not block the group-1 recording, and the implementation form is left open in the inventory row.
 - **Resolved since this task was written (2026-12-07):** **OQ-1** — injection contract **A1** accepted (non-owning `TaskRepository&`); assembly place deferred, no Composition Root introduced. **OQ-2** — option **M1** accepted and executed; the residual encapsulation limitation is recorded, not closed. Neither blocks this task any longer, but the recorded boundary must still reflect the A1 dependency set and the M1 include-root configuration.
 - **Scope:** documentation and component-inventory recording **only**. This task creates **no** CMake target, **no** header, **no** source file, **no** test, and **no** build artefact. It does **not** implement Task Management.
 - **Why this task is not an implementation task:** two independent lifecycle gates apply, and they must not be conflated.
@@ -73,7 +74,10 @@ Only after Owner authorisation.
    Do not record a visibility scope until the injection point is resolved, and do not record a target type until OQ-12 is resolved. ADR-CONTRACT-003 §12.1 names permitted dependencies as part of the boundary, so the scope is part of the boundary, not a detail that can be settled later. If either question is unresolved, record the dependency set only and leave the affected property open.
 
 4. **Add invariants**, including:
-   - no consumer edge to `adr_repo_api` is declared through `adr_task_management`;
+   - a consumer of `adr_task_management` does not receive `adr_repo_api` as a
+     transitive compile or interface dependency through it; a link-only reference may
+     remain in the consumer's link interface for symbol resolution (wording corrected
+     per Owner review 2026-12-11; see §9.7);
    - `adr_task_management` does not depend on either concrete adapter;
    - the two adapters remain independent of each other;
    - the `adr` executable remains independent of `adr_repo_api` and of both adapters.
@@ -137,8 +141,89 @@ Deliver the focused diff and a short report: what was recorded, which open quest
 | Concrete result types | ADR-CONTRACT-003 §4.4; ARCH-PROPOSAL-007 OQ-3 | before implementation |
 | Clock injection mechanism | ADR-CONTRACT-003 §7.3; ARCH-PROPOSAL-007 OQ-4 | before implementation |
 | Verification design | Level 4 §3.7; ARCH-PROPOSAL-007 OQ-6 | before implementation |
-| Injection point / wiring decision | ARCH-PROPOSAL-007 OQ-1 | **blocks** establishment of the boundary — §12.1 names permitted dependencies |
+| Injection point / wiring decision | ARCH-PROPOSAL-007 OQ-1 | **Resolved by Owner 2026-12-07** (option A1; assembly place deferred). The earlier claim that OQ-1 blocks §12.1 was withdrawn in ARCH-PROPOSAL-007 §12; it no longer blocks establishment. |
 | Option B feasibility (header-only versus compiled code) | ARCH-PROPOSAL-007 OQ-12 | blocks claiming D as the sole option |
+
+---
+
+## 9. Outcome — 2026-12-10
+
+Executed under Owner direction of 2026-12-10. This section records the result; it does not alter the plan above.
+
+### 9.1 What was recorded, and where
+
+- **`docs/architecture/component-boundaries.md`** (protected record; change authorised by the Owner direction «Зафиксировать её в component-boundaries.md»):
+  - scope statement widened from «repository layer» to ADR components (form chosen: widening, not a separated section — flagged for Owner confirmation);
+  - `adr_task_management` row added to the Components table, marked **decided, not implemented**;
+  - new section «Component boundary of `adr_task_management`»: group-1 properties (namespace `adr::app`, primary type `adr::app::TaskManagement`, dependencies `adr_core` and `adr_repo_api` as `PRIVATE (LINK_ONLY)`, no concrete adapters), injection contract A1, structural-enforcement statement with both residual gaps recorded not closed;
+  - group-2 properties (target type, translation unit, header/source location) **not recorded** — OQ-12 open, implementation form left open;
+  - dependency graph extended with the declared edge `adr_task_management → adr_repo_api` (annotated «declared, target not yet created»; actual CMake graph unchanged at 9 edges) and the future-consumer placeholder (assembly place deferred, OQ-1);
+  - two invariants added: no consumer edge to `adr_repo_api` declared through `adr_task_management`; `adr_task_management` does not depend on either concrete adapter;
+  - Related links added (ARCH-PROPOSAL-007, this task, ADR-CONTRACT-003, M1 record).
+- **`docs/implementation/implementation-inventory.md`** (protected record; change authorised by the Owner direction): §7 note that the boundary is decided but the target does not exist (table untouched — no target created); §11 pointer to the recorded boundary, gap explicitly **not** claimed closed. §10 rows unchanged (still `Not implemented`, per maintenance rule §13.5).
+- **This task document:** status updated; stale OQ-1 row in §8 synchronised with the resolution recorded in ARCH-PROPOSAL-007 §12.
+
+### 9.2 ADR-CONTRACT-003 §12.1 status statement
+
+- Condition 1 — concrete Task Management boundary established at Level 4, including permitted dependencies (dependency set: `adr_core`, `adr_repo_api` as an internal non-consumer-facing dependency, no concrete adapters): **met** (2026-12-10). Per the Owner review of 2026-12-11, the recording separates the established architectural dependency from its provisional CMake expression (`PRIVATE (LINK_ONLY)`, contingent on OQ-12) and from the invariant any mechanism must preserve; condition 1 concerns the dependency set and identity, and remains met. The boundary is recorded as established **with a provisional CMake expression**, not closed in every detail.
+- Condition 2 — element recorded in the component inventory: **met** (`component-boundaries.md`, `adr_task_management` row and boundary section).
+- Therefore the contract **may be considered for `Review`**. **The contract was not advanced** — that is a separate Owner decision; satisfying §12.1 does not imply it.
+- **Two gates, not one:** ADR-STD-001 §6 independently forbids implementation against an unapproved contract. Creating the CMake target, header, or source requires both §12.1 (now met) and contract approval (pending).
+
+### 9.3 Interpretations applied — flagged for Owner confirmation
+
+1. The Owner direction of 2026-12-10 is treated as approval of the ARCH-PROPOSAL-007 option-D boundary and authorisation for the recordings above. If this reading is wrong, every change here is uncommitted and reversible.
+2. «CMake dependency graph» is interpreted as the **documented** dependency graph in `component-boundaries.md`. The actual CMake graph is unchanged: no target was created (forbidden by §12.1/STD-001 §6 before contract approval). The declared edge joins the real graph at wiring time, verified with `cmake --graphviz`.
+3. The scope-statement form is **widening** (task §3.1 offered widening or a separated section). Chosen for a single coherent inventory; the alternative remains a one-edit change if preferred.
+4. Namespace `adr::app` and type `adr::app::TaskManagement` are recorded per ARCH-PROPOSAL-007 group 1 (OQ-7). **Confirmed by the Owner verdict of 2026-12-11** — this interpretation is no longer pending.
+
+### 9.4 Open questions escalated, not resolved
+
+Per the task guardrail, none of these was resolved by this execution:
+
+| OQ | Subject | State after this task |
+|---|---|---|
+| OQ-3 | Concrete result types (CONTRACT-003 §4.4) | open — before implementation |
+| OQ-4 | Clock injection mechanism (CONTRACT-003 §7.3) | open — before implementation; options analysis prepared for Owner decision (see report). **K1 (explicit clock injection into Domain operations) remains a candidate, not an accepted decision** (Owner verdict 2026-12-11); to be revisited after the boundary review completes |
+| OQ-5 | Ordering of §12.1 against Level 4 §6.2 sufficiency | open — intended ordering recorded in ARCH-PROPOSAL-007 §12; explicit statement still owed |
+| OQ-6 | Verification design | open — before implementation |
+| OQ-7 | Namespace `adr::app` | **resolved by Owner verdict 2026-12-11:** `adr::app` / `adr::app::TaskManagement` accepted as component identity |
+| OQ-8 | Proposal numbering | allocated by `identifier-register.md`; **procedurally pending fixation** — final Owner confirmation is tied to commit, which is not authorised. Not a fully closed condition |
+| OQ-11 | Tier 2 classification of CONTRACT-003 §0 | open — Owner authority, independent of the boundary |
+| OQ-12 | Compiled code vs header-only (option B feasibility) | open — group-2 properties left unrecorded; D not claimable as the sole option until answered |
+
+### 9.5 Historical note
+
+The §1 «known discrepancy» (HANDOFF.md claiming HEAD `4b03ea7` while the tree was at `9a047ca`) refers to the OpenCode-prototype-track handoff document. That track is closed (bookmarks, 2026-12-10) and HEAD has since moved to `a8e9f19`. The discrepancy was recorded, not reverted; no action taken.
+
+### 9.6 Verification
+
+- Every edited document re-read end to end after editing.
+- Dependency graph drawn in the project convention (arrow from dependent to dependency; dependency above dependent).
+- No token mixes two languages or writing systems in a single word (checked mechanically).
+- `git status -s` shows only the intended document changes plus the pre-existing untracked files (OpenCode-track reports, `tempfiles/`, root audit file).
+- No contract status changed; no Level 1/2/3/4 document, no ADR-STD-001, no ADR-CONTRACT-001/002 modified; no CMake target, header, source, or test created; nothing committed or pushed.
+
+### 9.7 Corrective pass — 2026-12-11
+
+Owner verdict 2026-12-11: architectural direction **accepted**; documentation form **not yet accepted**; commit **not authorised**. This corrective pass applied the Owner's six items without new architectural decisions, without code, without CMake changes, and without closing OQ-12:
+
+- **A — dependency / mechanism / invariant separated** (`component-boundaries.md`): the Repository dependency is now recorded in three parts — (1) the established architectural dependency (internal, non-consumer-facing); (2) the provisional CMake expression (`PRIVATE (LINK_ONLY)` is correct for a STATIC target; a header-only/INTERFACE realization under OQ-12 would take a different form, so the visibility scope is not finally established while the implementation form is open); (3) the fixed invariant any mechanism must preserve (no consumer compile/interface dependency on the Repository). The group-1 table row, the graph annotation, the edge-semantics bullet, and the structural-enforcement bullets were updated accordingly. The boundary is recorded as established **with a provisional CMake expression**, not closed in every detail.
+- **B — consumer-edge invariant reworded** (`component-boundaries.md`): the invariant no longer claims that no consumer edge to `adr_repo_api` is declared through Task Management. A `PRIVATE (LINK_ONLY)` dependency of a STATIC library can remain in a consumer's link interface for symbol resolution; what is not propagated are the include usage requirements. The invariant now states: a consumer does not receive the Repository as a compile or interface dependency through Task Management; a link-only reference may remain. A link-level nuance bullet was added to the structural-enforcement section.
+- **Inventory scope synchronized** (`implementation-inventory.md` §12): the `component-boundaries.md` description updated to the widened scope.
+- **OQ-7 closed**: namespace and type confirmed by the Owner verdict; §9.3-4 and §9.4 synchronized.
+- **OQ-8 restated**: allocated by the identifier register; procedurally pending fixation (confirmation tied to commit, not authorised) — not a fully closed condition.
+- **K1 recorded as candidate**: the clock mechanism remains open; K1 is a candidate, not an accepted decision (Owner verdict 2026-12-11); to be revisited after the boundary review completes.
+- All three modified documents re-read end to end after the corrective pass.
+
+### 9.8 Corrective pass 2 — 2026-12-11
+
+Owner review of the corrective-pass result: three remaining items, applied without code, without CMake changes, and without new architectural decisions:
+
+- **Graph-level bullet corrected** (`component-boundaries.md`): it no longer states that the declared edge records the Repository as an internal dependency «rather than a symbol consumers may link against». It now states the guaranteed property — absence of a consumer **compile/interface** dependency on the Repository through Task Management — and notes that a link-only reference may remain in the consumer's link interface. The claim «This satisfies ADR-STD-001 §2» was replaced: consistency with the **actual** build dependency graph is not yet established (the target and the edge do not exist in CMake), and the correspondence must be verified with `cmake --graphviz` after target creation and wiring.
+- **Provisional-mechanism item 2 corrected** (`component-boundaries.md`): the anticipated form for a header-only (INTERFACE) realization is no longer stated as «an INTERFACE link». It is recorded that the anticipated form **must itself be verified to preserve the invariant** — a plain INTERFACE dependency propagates its usage requirements, including include directories, and could therefore violate the invariant; the INTERFACE label alone guarantees nothing. No alternative mechanism is chosen; OQ-12 remains open.
+- **§3.4 standing instruction synchronized**: the plan bullet now carries the corrected invariant formulation (no transitive compile/interface dependency; a link-only reference may remain), replacing the outdated «no consumer edge … is declared through» instruction. §9.1 remains the historical record of the 2026-12-10 execution; §3.4 is a standing instruction, corrected per Owner review.
+- The two documents modified by this pass re-read end to end; `implementation-inventory.md` was not touched by this pass. Mechanical language and token checks re-run (hard=0; no mixed tokens).
 
 ---
 

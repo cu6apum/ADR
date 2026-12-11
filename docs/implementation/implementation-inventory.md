@@ -285,6 +285,8 @@ Dependency relationships:
 
 The `adr_repo_api` target owns the abstraction contract at the CMake architectural level. It is header-only and has no translation unit.
 
+**Note (2026-12-10):** the component boundary for `adr_task_management` is decided and recorded (ARCH-PROPOSAL-007 option D; see `docs/architecture/component-boundaries.md`), but **the target does not exist** — no CMake target, header, source, or test for Task Management has been created. The table above reflects actual CMake targets only. Creation is gated by ADR-CONTRACT-003 §12.1 (satisfied 2026-12-10) and ADR-STD-001 §6 (contract approval, pending).
+
 ### 7.1 Include roots
 
 Roots are distinguished below between those **directly declared** on the target and those **received transitively** through target dependencies.
@@ -430,6 +432,8 @@ The future application boundary must mediate permitted operations while preservi
 
 This inventory does not prescribe the internal design of Task Management.
 
+**Update (2026-12-10):** the concrete component boundary for Task Management has been established and recorded — see `docs/architecture/component-boundaries.md` (row and boundary section for `adr_task_management`; ARCH-PROPOSAL-007 option D) and the outcome record in `docs/architecture/task-management-boundary-establishment-task.md` §9. The gap described in this section **remains open**: the element is decided, not implemented, and no consumer-facing Task control surface exists yet.
+
 ## 12. Existing Documentation Map
 
 | Document | Subject |
@@ -440,7 +444,7 @@ This inventory does not prescribe the internal design of Task Management.
 | `docs/architecture/adr-level-2-functional-decomposition-manifest.md` | Level 2 functional decomposition |
 | `docs/architecture/adr-level-3-implementation-architecture.md` | Level 3 implementation architecture |
 | `docs/architecture/adr-level-4-detailed-design.md` | Level 4 detailed design |
-| `docs/architecture/component-boundaries.md` | Current repository-layer component boundaries |
+| `docs/architecture/component-boundaries.md` | Component inventory for ADR — repository layer and application-layer components as established (scope widened 2026-12-10) |
 | `docs/contracts/task-repository-contract.md` | TaskRepository contract |
 | `docs/standards/interface-contract-standard.md` | Interface contract standard |
 | `docs/architecture/repository-abstraction-ownership.md` | Repository abstraction ownership decision |
