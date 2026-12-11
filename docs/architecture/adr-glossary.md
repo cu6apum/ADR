@@ -252,10 +252,10 @@ architectural element (L3 §6.3 — draft).
 
 **15. execution infrastructure**
 The cross-cutting **enabling foundation that supports the five functional
-areas**; not a sixth peer area or capability (L1 §4.1 — working foundation). The
-technical means that make the system's capabilities possible: replaceable models,
-tools, external information sources, execution processes, and persistent storage
-(L1 §4.1; L3 §6.3 — draft). Its items are called **means** (L1 §4.1; L2 §4; L3
+areas** (L1 §4.1 — working foundation); **not a sixth peer functional area**
+(L1 §3, §7 — working foundation). The technical means that make the system's
+capabilities possible: replaceable models, tools, external information sources,
+execution processes, and persistent storage (L1 §4.1; L3 §6.3 — draft). Its items are called **means** (L1 §4.1; L2 §4; L3
 §6.3; L4 §4.4). *Deferral chain:* L1 §4.1 leaves the concrete architectural
 representation to Level 2; the Level 2 manifest does not take it up; L3 §6.3
 (deferred) leaves the decomposition open; C2 §13 (draft) **proposes** a
