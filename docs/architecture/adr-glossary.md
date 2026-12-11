@@ -26,7 +26,11 @@ Three classes of entries:
 **Authority marking.** Every entry cites its source and the source's status.
 Approved sources establish project-wide definitions; sources marked *(draft)* or
 *(working foundation)* do not — entries relying on them are marked **pending**
-and carry the approval dependency. The glossary does not resolve architectural
+and carry the approval dependency. Marking rule: an entry is marked **pending**
+when its definition has no Approved-source anchor; entries anchored by an
+Approved source (ADR-STD-001, Level 2, ADR-CONTRACT-001) carry no pending
+marker, and supplementary draft or working-foundation sources keep their
+per-source status citations. The glossary does not resolve architectural
 questions: where a term requires an architectural decision, the decision belongs
 to the level that owns it, and the entry stays open.
 
@@ -68,6 +72,8 @@ responsibilities lie and how areas interact (L3 §2; L2 §1 — Approved).
 §2/§4); separation of responsibilities does not by itself prove or require a
 separate software component (C3 §2.2 — Owner Review; ARCH-PROPOSAL-007 §3).
 See Class 2 #1.
+*Pending:* the compact definition is Level 3 §4 (Draft for Owner Review);
+Approved Level 2 uses the term normatively (L2 §2 principle) without defining it.
 *Source:* L3 §4 (draft); L2 §1 (Approved).
 
 **3. architectural element**
@@ -108,8 +114,11 @@ governance role (STD §10.1), composition/wiring role (`component-boundaries.md`
 *Source:* L2 §2 (Approved); L1 §4.3 (working foundation).
 
 **6. agent / participant**
-*Agent:* an intellectual participant. In ADR-STD-001 (**Approved**) "automated
-agent" is a governance category: participants include human developers and
+*Agent:* used in the sources for work-performing participants alongside models
+and tools (L2 §3.3); no source gives a compact definition. **Working
+clarification** (Owner-taxonomy wording, not a source definition): an
+intellectual participant. In ADR-STD-001 (**Approved**) "automated agent" is a
+governance category: participants include human developers and
 automated agents (§8); the Project Owner role cannot be delegated to an
 automated agent; recommendations, reviews, and verification reports from agents
 are advisory evidence and do not constitute approval (§10.1). The number,
@@ -138,9 +147,11 @@ An execution-infrastructure means used by the system (L3 §6.3 — draft: "Tools
 and external information sources — means used by the system"; L1 §4.1 — working
 foundation). Listed among replaceable model providers, executors, tools and
 other resources (L4 §4.4 — draft). *Relations:* distinct from model (source of
-intellectual capabilities) and agent (intellectual participant); tools are one
-kind of execution-infrastructure "means" (see #15). The meta-sense "the tool
-being used to build ADR" (L1 §4.2) is a contrastive usage, not a term of art.
+intellectual capabilities) and agent (see #6); tools are one kind of
+execution-infrastructure "means" (see #15). The meta-sense "the tool being used
+to build ADR" (L1 §4.2) is a contrastive usage, not a term of art.
+*Pending:* the definition rests on Level 3 §6.3 (Draft for Owner Review) and
+Level 1 §4.1 (working foundation); no Approved source defines the term.
 *Source:* L3 §6.3 (draft); L1 §4.1 (working foundation).
 
 **9. Orchestrator**
@@ -233,8 +244,8 @@ and interaction-thread lifecycle (C2 §8). *Pending:* the definition depends on
 C2's approval status — C2 is Draft for Owner Review; until it is approved, the
 term's project-wide force is pending. *Relations:* distinct from Approved
 Artifact — see Class 2 #11; the category "persistence beyond the repository"
-that C2 §13 places it in is deliberately not a single architectural element (L3
-§6.3 — draft).
+with which C2 §13 (draft) associates it is deliberately not modeled as a single
+architectural element (L3 §6.3 — draft).
 *Source:* C2 §1/§3 (draft — **pending** approval of C2).
 
 ### Infrastructure term
@@ -247,10 +258,15 @@ tools, external information sources, execution processes, and persistent storage
 (L1 §4.1; L3 §6.3 — draft). Its items are called **means** (L1 §4.1; L2 §4; L3
 §6.3; L4 §4.4). *Deferral chain:* L1 §4.1 leaves the concrete architectural
 representation to Level 2; the Level 2 manifest does not take it up; L3 §6.3
-(deferred) leaves the decomposition open; C2 §13 (draft) places one specific
-bounded capability — Stored Object Storage — at Level 4. *Relations:* distinct
-from cross-cutting functional responsibilities and from cross-cutting
-architectural concerns — see Class 2 #9.
+(deferred) leaves the decomposition open; C2 §13 (draft) **proposes** a
+component interpretation of Stored Object Storage and defers its concrete
+responsibility, boundary, and interaction design to Level 4 — a proposal inside
+a contract under review, **not an approved architectural placement**; the SOS
+boundary question remains open (Class 3 #5). *Relations:* distinct from
+cross-cutting functional responsibilities and from cross-cutting architectural
+concerns — see Class 2 #9.
+*Pending:* the classification rests on Level 1 §4.1 (working foundation — not
+Approved until an explicit Owner decision); Level 3 §6.3 is draft.
 *Source:* L1 §4.1 (working foundation); L3 §6.3 (draft).
 
 ---
@@ -288,7 +304,7 @@ justifying a component by itself.
 Unqualified "model" means **AI model** — a replaceable source of intellectual
 capabilities (L2 §2 — Approved). The data/conceptual sense requires a qualifying
 combination: domain model (L3 §6.1; C3 §2.2), data model (L4 §3.4), metadata or
-provenance model (C2 §109, §163), lifecycle model (L4 §3.4), authority model
+provenance model (C2 §4.1, §5), lifecycle model (L4 §3.4), authority model
 (L4 §4.7). The two senses are unrelated; mixing them produces false architectural
 claims (for example, "the model owns the Task model" conflates a capability
 source with the Domain element). Owner position, 2026-12-12: fix AI model as
@@ -305,14 +321,18 @@ entry prevents both failures: collapsing the three senses into one, and treating
 any single level's description as exhaustive.
 
 **5. executor: functional role vs execution resource vs reporting actor.**
-Three documented placements, not one unified definition: L2 §2 (Approved) —
-executor denotes a **functional role**, not a permanently assigned agent or model
-identity; L2 §3.3 — allocation assigns work "to available models, agents, tools
-and other resources", i.e. the executor **is** the resource assigned; L3 §6.3
-(draft) — executors are a deferred execution-infrastructure item, "resources to
-which execution work is allocated"; L4 §3.8 (draft) — the executor **reports**
-outcomes and provides resulting materials. Records must state which placement
-they mean; the glossary does not merge them.
+Three documented placements, not one unified definition. The only normative role
+designation is the L2 §2 rule (Approved): references to executor in Level 2
+records denote functional roles and responsibilities, not permanently assigned
+agents or model identities. L2 §3.3 (Approved) **describes** the responsibility
+of resource and executor allocation — "assigning work to available models,
+agents, tools and other resources" — and uses "executors" as collaborating
+output producers; it does not define the term. L3 §6.3 (draft) characterises
+executors as "resources to which execution work is allocated", citing L2 §3.3 —
+a deferred execution-infrastructure item; this is a draft characterisation, not
+a Level 2 definition. L4 §3.8 (draft) describes behaviour: "An executor reports
+the outcome of its work and provides the resulting materials". Records must
+state which placement they mean; the glossary does not merge them.
 
 **6. Auditor vs evaluator; independent audit vs analytical self-evaluation.**
 **Auditor** is established (L2 §3.4 — Approved; L1 §6). **"Evaluator"** appears
@@ -342,7 +362,8 @@ Four established senses of "boundary" (inventory D3):
 - *Component boundary* (STD §2 — Approved): declared; defines which symbols,
   interfaces, and data formats other components may depend on; documented in the
   component inventory; consistent with the build dependency graph.
-- *Responsibility boundary* (L2 §7; L3 §6.2.x): where responsibilities lie;
+- *Responsibility boundary* (L2 §7; L3 §6.2.1–§6.2.4, the per-element
+  "Boundary." paragraphs): where responsibilities lie;
   does not by itself prove or require a component boundary (C3 §2.2).
 - *Encapsulation boundary* (C1 §2 — Approved): the interface header; "a
   namespace is not an encapsulation boundary".
