@@ -18,6 +18,9 @@ are established; the repository-layer content is unchanged.
 | `adr_repo` | STATIC | InMemory implementation of `TaskRepository`. | `src/repo/in_memory_task_repository.{hpp,cpp}` |
 | `adr_sqlite_repo` | STATIC | SQLite implementation of `TaskRepository` (PImpl; SQLite types stay private). | `src/repo/sqlite_task_repository.{hpp,cpp}` |
 | `adr_task_management` | STATIC | Controlled Task operations and lifecycle management (`adr::app::TaskManagement`): mediates permitted Task operations between consumers and the Domain and Repository; sole writer to the Repository on behalf of consumers (ADR-CONTRACT-003 §9). **Boundary decided 2026-12-10; implemented 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS).** | `src/app/task_management.{hpp,cpp}` |
+| `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider; response capture (`adr::provider::ModelProviderAdapter`). No Task awareness, no persistence. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
+| `adr_result_store` | STATIC | Durable persistence and retrieval of execution results and their association with the originating Task (`adr::result::ResultStore`). No Task state, no lifecycle control. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
+| `adr_task_execution` | EXECUTABLE | Initial Composition Root: assembles Task Management, the SQLite repository, the provider adapter, and the result store; drives the first-agent scenario. Owns no coordination responsibility. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
 | `adr` | EXECUTABLE | Application entry point. Depends only on the domain. | `src/main.cpp` |
 | test targets | EXECUTABLE | Shared contract + adapter-specific tests. | `tests/*` |
 
@@ -95,8 +98,10 @@ realization), fixed invariant.** Three parts must not be conflated (Owner review
 **Injection contract** (OQ-1, resolved by Owner 2026-12-07): the constructor takes a
 non-owning `TaskRepository&` (option A1). Task Management may store the reference but
 does not acquire ownership, extend its lifetime, destroy it, or transfer it. The
-repository's lifetime must outlive Task Management. The assembly place is deferred —
-no Composition Root element exists and none is introduced by this recording.
+repository's lifetime must outlive Task Management. The assembly place was
+deferred by this recording; it has since been established: the initial
+Composition Root is `adr_task_execution` (ARCH-PROPOSAL-008 D3, boundary
+recorded 2026-12-13; target not created).
 
 **Structural enforcement of the single-writer boundary** (ADR-CONTRACT-003 §2.4):
 
@@ -137,9 +142,10 @@ no Composition Root element exists and none is introduced by this recording.
   any transitive link reference. The invariant is stated accordingly.
 - *Residual gaps, recorded not closed:* (1) a target that **explicitly** links
   `adr_repo_api` or either adapter receives the `${src}/repo` root and can reach the
-  repository and adapter headers — this is the composition/wiring role, whose assembly
-  place is deferred (OQ-1); such a target must be an authorised wiring point, not an
-  ordinary consumer. (2) Adapter-to-adapter header isolation remains consciously
+  repository and adapter headers — this is the composition/wiring role, whose
+  assembly place is established as `adr_task_execution` (OQ-1 resolved;
+  boundary recorded 2026-12-13; target not created); such a target must be an
+  authorised wiring point, not an ordinary consumer. (2) Adapter-to-adapter header isolation remains consciously
   deferred (Owner decision; see the residual limitation above). `PRIVATE` is **not**
   described as forbidding consumers from reaching the Repository; the gaps above are
   the honest statement of what the current configuration does and does not enforce.
@@ -177,6 +183,46 @@ real adapter; the test double demonstrates Task Management's behaviour (propagat
 exactly-one write attempt), not the adapter's preservation. Test-coverage statements
 follow the STRATA verification report; this record does not extend them.
 
+## Component boundaries of the first-agent execution slice
+
+Established 2026-12-13 under Owner authorisation, on the basis of
+ARCH-PROPOSAL-008 (`first-agent-execution-boundary.md`): decisions D1–D5
+accepted, and the proposal approved as a whole by the Owner (2026-12-13,
+Revision 6). Component names confirmed by the Owner (Q2 resolved):
+`adr_provider_adapter`, `adr_result_store`, `adr_task_execution`.
+
+As with `adr_task_management` at its establishment, a component may be
+recorded before its target exists: **all three targets are not created; no
+implementation is authorised.** The two interface contracts required by
+ADR-STD-001 §2/§6 (model-provider adapter; result store) are not drafted —
+contract drafting remains deferred (D6), and no contract identifier is
+allocated by this recording.
+
+| Component | Type | Identity | Dependencies (ARCH-PROPOSAL-008 §6) |
+|---|---|---|---|
+| `adr_provider_adapter` | STATIC | `adr::provider` / `ModelProviderAdapter` | PRIVATE: concrete provider client of the Owner-chosen provider only. No dependency on `adr_core`, repository, Task Management, result store |
+| `adr_result_store` | STATIC | `adr::result` / `ResultStore` | PRIVATE: concrete storage mechanism only. No dependency on `adr_core`, repository, Task Management, provider adapter |
+| `adr_task_execution` | EXECUTABLE | initial Composition Root | PRIVATE: `adr_task_management`, `adr_sqlite_repo`, `adr_provider_adapter`, `adr_result_store` |
+
+Boundary properties (ARCH-PROPOSAL-008 §5–§6, approved):
+
+- The provider adapter owns request assembly, transport, and response capture;
+  it is not Task-aware and does not persist.
+- The result store owns durable persistence and retrieval of execution results
+  and their association with the originating Task; a Task may have multiple
+  independently retrievable results. It owns no Task state, makes no engineering
+  decisions, and controls no lifecycle. Result persistence implies no approval,
+  acceptance, correctness, or Task completion.
+- The composition executable is an assembly place, not a coordination role: it
+  owns no coordination responsibility and implements no Orchestrator internals.
+- No existing component gains a dependency on any other; the `adr` executable
+  invariant is untouched.
+
+The OQ-1 assembly-place condition (Task Management boundary) is resolved by
+this recording: `adr_task_execution` is the initial Composition Root and the
+authorised wiring point (see the Task Management section and
+`task-management-component-boundary.md` §12).
+
 ## Dependency graph
 
 Dependency convention: every arrow points from the **dependent** (the target that links or requires) to the **dependency** (the target that is linked or required). Both symbols follow it: `▲` points from the lower target up to the one above it, and `──▶` points left to right.
@@ -187,8 +233,8 @@ adr_repo_api  (INTERFACE: TaskRepository abstraction + error types)
    ▲  PUBLIC              ▲  PUBLIC         ▲  PRIVATE — final form for the STATIC realization (OQ-12 resolved, D1); graphviz-verified (P1)
 adr_repo (InMemory)      adr_sqlite_repo    adr_task_management (adr::app::TaskManagement — STATIC, implemented 2026-12-12)
                           ─▶ SQLite::SQLite3  (PRIVATE)
-   ▲  PRIVATE  [by a future consumer; assembly place deferred (OQ-1) — no such edge exists yet]
-(future consumer — not established; no Composition Root element exists at Level 3)
+   ▲  PRIVATE  [by the Composition Root; assembly place established (OQ-1 resolved) — no such edge exists yet, target not created]
+(adr_task_execution — initial Composition Root; boundary recorded 2026-12-13, target not created; no build edge exists yet)
 
 adr_repo_tests         PRIVATE ─▶ adr_repo
 adr_sqlite_repo_tests  PRIVATE ─▶ adr_sqlite_repo, SQLite::SQLite3
@@ -225,6 +271,7 @@ Edge semantics (verified via `cmake --graphviz`):
 - A consumer of `adr_task_management` does not receive the Repository (`adr_repo_api`) as a compile or interface dependency through it. A link-only dependency on `adr_repo_api` may remain in the consumer's link interface for symbol resolution; that does not grant compile-time access to repository headers. The invariant is fixed independently of the mechanism. OQ-12 resolved in favour of STATIC (D1, 2026-12-12); preservation is **demonstrated for the selected mechanism** on the actual target (probes P2/P3/P4, commit `9bf20f2`; independent STRATA verification PASS). The M1 negative check (`include-root-m1-task.md` §9.2) remains evidence for the candidate STATIC configuration; the P2/P3 probes run on the actual target are the proof for this component.
 - `adr_task_management` does not depend on either concrete adapter; the adapters remain interchangeable.
 - Physical header layout remains unchanged. Headers are not moved.
+- No existing component depends on the Composition Root (`adr_task_execution`); it is an authorised wiring point, and its creation does not alter the `adr` executable invariant above.
 - Include-root configuration and include directives are intentionally changed under M1. Include paths now correspond to component boundaries.
 
 ## Related
@@ -234,6 +281,7 @@ Edge semantics (verified via `cmake --graphviz`):
 - Contract: [contracts/task-repository-contract.md](../contracts/task-repository-contract.md) (ADR-CONTRACT-001).
 - Standard: [standards/interface-contract-standard.md](../standards/interface-contract-standard.md) (ADR-STD-001).
 - Task Management boundary proposal: [task-management-component-boundary.md](task-management-component-boundary.md) (ARCH-PROPOSAL-007, option D).
+- First-agent execution boundary proposal: [first-agent-execution-boundary.md](first-agent-execution-boundary.md) (ARCH-PROPOSAL-008, approved 2026-12-13).
 - Task Management boundary establishment task: [task-management-boundary-establishment-task.md](task-management-boundary-establishment-task.md).
 - Task Management contract: [contracts/ADR-contract-003.md](../contracts/ADR-contract-003.md) (ADR-CONTRACT-003, `Owner Review`).
 - Include-root refactor record: [include-root-m1-task.md](include-root-m1-task.md) (M1).
