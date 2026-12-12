@@ -44,10 +44,11 @@ Implemented capabilities:
 7. A SQLite-backed repository implementation.
 8. Shared repository contract tests and adapter-specific tests.
 9. CMake-based build and CTest integration.
+10. Controlled application-facing Task operations via `adr::app::TaskManagement` (ADR-CONTRACT-003; contract tests T1–T10).
 
-The current application executable is a domain demonstration. It does not yet provide application-level task management.
+The current application executable is a domain demonstration; it does not wire Task Management — no Composition Root exists.
 
-**The repository layer exists; the application-level control boundary does not yet exist.**
+**The repository layer and the application-level control boundary both exist: `adr_task_management` was implemented on 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS). No consumer-facing composition exists yet.**
 
 ## 3. Source Structure
 
@@ -73,6 +74,8 @@ The current application executable is a domain demonstration. It does not yet pr
 | File | Responsibility |
 |---|---|
 | `src/main.cpp` | Current executable entry point and Task lifecycle demonstration |
+| `src/app/task_management.hpp` | Public interface of `adr::app::TaskManagement`: RT-1 result structs (`CreateResult`, `GetResult`, `TransitionResult`); forward-declares `TaskRepository` and does not expose Repository headers |
+| `src/app/task_management.cpp` | Implementation: validate-before-access ordering, Domain-delegated transitions, exactly one Repository write per successful operation |
 
 ### 3.4 Tests
 
@@ -82,6 +85,7 @@ The current application executable is a domain demonstration. It does not yet pr
 | `tests/repository_contract.hpp` | Shared repository contract test suite |
 | `tests/in_memory_repository_test.cpp` | InMemory adapter tests |
 | `tests/sqlite_repository_test.cpp` | SQLite adapter tests |
+| `tests/task_management_test.cpp` | Task Management contract tests (T1–T10) plus an InMemory smoke test; uses a test-local counting/fault-injection repository double |
 
 ## 4. Domain Model
 
@@ -266,10 +270,12 @@ Current targets:
 | `adr_repo_api` | INTERFACE | Repository abstraction and error types |
 | `adr_repo` | STATIC | InMemory repository |
 | `adr_sqlite_repo` | STATIC | SQLite repository |
+| `adr_task_management` | STATIC | Controlled Task operations (ADR-CONTRACT-003) |
 | `adr` | EXECUTABLE | Current application entry point |
 | `adr_tests` | EXECUTABLE | Domain tests |
 | `adr_repo_tests` | EXECUTABLE | InMemory repository tests |
 | `adr_sqlite_repo_tests` | EXECUTABLE | SQLite repository tests |
+| `adr_task_management_tests` | EXECUTABLE | Task Management contract tests (CTest) |
 
 Dependency relationships:
 
@@ -281,11 +287,13 @@ Dependency relationships:
 - `adr_tests` depends on `adr_core`.
 - `adr_repo_tests` depends on `adr_repo`.
 - `adr_sqlite_repo_tests` depends on `adr_sqlite_repo` and `SQLite::SQLite3`.
+- `adr_task_management` depends on `adr_core` (PUBLIC) and `adr_repo_api` (PRIVATE).
+- `adr_task_management_tests` depends on `adr_task_management` and `adr_repo` (both PRIVATE).
 - Neither repository adapter depends on the other.
 
 The `adr_repo_api` target owns the abstraction contract at the CMake architectural level. It is header-only and has no translation unit.
 
-**Note (2026-12-10):** the component boundary for `adr_task_management` is decided and recorded (ARCH-PROPOSAL-007 option D; see `docs/architecture/component-boundaries.md`), but **the target does not exist** — no CMake target, header, source, or test for Task Management has been created. The table above reflects actual CMake targets only. Creation is gated by ADR-CONTRACT-003 §12.1 (satisfied 2026-12-10) and ADR-STD-001 §6 (contract approval, pending).
+**Note (updated 2026-12-12):** the component boundary for `adr_task_management` was decided and recorded (ARCH-PROPOSAL-007 option D; see `docs/architecture/component-boundaries.md`), and the target now **exists**: created under Owner authorisation on the basis of the approved STRATA decisions D1–D5, commit `9bf20f2`; independent STRATA verification PASS. Creation gates were satisfied: ADR-CONTRACT-003 §12.1 (2026-12-10) and ADR-STD-001 §6 (contract approved 2026-12-12). The table above reflects actual CMake targets only.
 
 ### 7.1 Include roots
 
@@ -301,6 +309,8 @@ Roots are distinguished below between those **directly declared** on the target 
 | `adr_tests` | none | `src/core`, via `adr_core` |
 | `adr_repo_tests` | none | `src/repo` and `src/core`, via `adr_repo` → `adr_repo_api` |
 | `adr_sqlite_repo_tests` | none | `src/repo` and `src/core`, via `adr_sqlite_repo` → `adr_repo_api` |
+| `adr_task_management` | `src/app` | `src/core`, via `adr_core` (PUBLIC). The PRIVATE dependency on `adr_repo_api` does not propagate `src/repo` to consumers (demonstrated by probe P2, commit `9bf20f2`) |
+| `adr_task_management_tests` | none | `src/app` and `src/core`, via `adr_task_management`; `src/repo` and `src/core`, via `adr_repo` → `adr_repo_api` |
 
 `adr_repo_api` re-exports `src/core` through its INTERFACE dependency on `adr_core`, so its consumers receive both roots. The two adapters **share** `src/repo` with `adr_repo_api`; the root is not unique to either adapter. The abstraction header and both adapter headers therefore still sit in a single include root — consciously deferred isolation, not an achieved goal. See the residual limitation recorded in `docs/architecture/component-boundaries.md`.
 
@@ -377,6 +387,12 @@ It also records the individual domain test count and repository contract results
 
 These are historical verification records. They should not be interpreted as a fresh build or test execution for every subsequent repository revision.
 
+### 9.6 Task Management tests
+
+`tests/task_management_test.cpp` — contract test suite T1–T10 for ADR-CONTRACT-003 plus an InMemory smoke test, registered as CTest target `adr_task_management_tests`. The suite uses a test-local counting/fault-injection repository double for write-count and error-propagation assertions, and the real `InMemoryTaskRepository` for the smoke test. Timestamp assertions are equality and relational only (K0).
+
+Independent STRATA verification of commit `9bf20f2`: **PASS** (Owner acceptance, 2026-12-12). Scope note: the Repository strong-guarantee properties (ADR-CONTRACT-001 §6.2/§6.3) are source-verified, not runtime fault-injected into a real adapter; the test double demonstrates Task Management's behaviour, not the adapter's preservation.
+
 ## 10. Implemented vs. Not Yet Implemented
 
 The following table is a factual snapshot, not a roadmap.
@@ -390,9 +406,9 @@ The following table is a factual snapshot, not a roadmap.
 | InMemory persistence | Implemented |
 | SQLite persistence | Implemented |
 | Repository contract tests | Implemented |
-| Application-level Task Management | Not implemented |
-| Controlled application-facing Task operations | Not implemented |
-| Application-level lifecycle persistence coordination | Not implemented |
+| Application-level Task Management | Implemented (2026-12-12, commit `9bf20f2`; independent STRATA verification PASS) |
+| Controlled application-facing Task operations | Implemented as the `adr_task_management` component; no consumer-facing composition exists yet (no Composition Root) |
+| Application-level lifecycle persistence coordination | Implemented within Task Management (exactly-one write per successful operation); no composition root yet |
 | Task assignment | Not implemented |
 | Executor registry | Not implemented |
 | Execution coordination | Not implemented |
@@ -419,9 +435,9 @@ The repository accepts a complete Task and saves its state. It does not establis
 
 Therefore, exposing repository operations directly to external actors would allow them to bypass the intended lifecycle control boundary.
 
-The Level 3 architecture now defines Task Management as the architectural element responsible for controlled Task operations and lifecycle management.
+The Level 3 architecture defines Task Management as the architectural element responsible for controlled Task operations and lifecycle management.
 
-That element is not yet implemented.
+That element is **implemented** (2026-12-12, commit `9bf20f2`; independent STRATA verification PASS) as the `adr_task_management` component — see the implementation record in `docs/architecture/component-boundaries.md`.
 
 The future application boundary must mediate permitted operations while preserving the existing separation between:
 
@@ -432,7 +448,9 @@ The future application boundary must mediate permitted operations while preservi
 
 This inventory does not prescribe the internal design of Task Management.
 
-**Update (2026-12-10):** the concrete component boundary for Task Management has been established and recorded — see `docs/architecture/component-boundaries.md` (row and boundary section for `adr_task_management`; ARCH-PROPOSAL-007 option D) and the outcome record in `docs/architecture/task-management-boundary-establishment-task.md` §9. The gap described in this section **remains open**: the element is decided, not implemented, and no consumer-facing Task control surface exists yet.
+**Update (2026-12-10):** the concrete component boundary for Task Management has been established and recorded — see `docs/architecture/component-boundaries.md` (row and boundary section for `adr_task_management`; ARCH-PROPOSAL-007 option D) and the outcome record in `docs/architecture/task-management-boundary-establishment-task.md` §9.
+
+**Update (2026-12-12):** the element is implemented — commit `9bf20f2`, independent STRATA verification PASS. The gap described in this section is **narrowed, not closed**: controlled Task operations exist as a component, but no consumer-facing composition exists yet — no Composition Root wires Task Management into an application surface.
 
 ## 12. Existing Documentation Map
 
@@ -470,4 +488,4 @@ It is not intended to replace source code, interface contracts, tests, or archit
 
 **Current implementation summary:**
 
-ADR currently has a working Task domain model and two repository adapters. It does not yet have an application-level task-management control boundary. The next implementation increment is expected to establish that boundary without bypassing or replacing the existing domain and repository responsibilities.
+ADR currently has a working Task domain model, two repository adapters, and an application-level task-management control boundary (`adr_task_management`, commit `9bf20f2`). It does not yet have a consumer-facing composition: no Composition Root wires Task Management into an application surface. The next implementation increment is expected to establish that composition without bypassing or replacing the existing domain, repository and Task Management responsibilities.

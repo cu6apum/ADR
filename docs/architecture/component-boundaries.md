@@ -17,7 +17,7 @@ are established; the repository-layer content is unchanged.
 | `adr_repo_api` | INTERFACE | The supported `TaskRepository` abstraction and its error types (`RepositoryError`, `StorageError`). Header-only; no translation unit. **Owns the contract, neither implementation.** | `src/repo/task_repository.hpp` |
 | `adr_repo` | STATIC | InMemory implementation of `TaskRepository`. | `src/repo/in_memory_task_repository.{hpp,cpp}` |
 | `adr_sqlite_repo` | STATIC | SQLite implementation of `TaskRepository` (PImpl; SQLite types stay private). | `src/repo/sqlite_task_repository.{hpp,cpp}` |
-| `adr_task_management` | open (OQ-12) | Controlled Task operations and lifecycle management (`adr::app::TaskManagement`): mediates permitted Task operations between consumers and the Domain and Repository; sole writer to the Repository on behalf of consumers (ADR-CONTRACT-003 §9). **Boundary decided 2026-12-10; not implemented — no target, no files.** | none yet (implementation form open) |
+| `adr_task_management` | STATIC | Controlled Task operations and lifecycle management (`adr::app::TaskManagement`): mediates permitted Task operations between consumers and the Domain and Repository; sole writer to the Repository on behalf of consumers (ADR-CONTRACT-003 §9). **Boundary decided 2026-12-10; implemented 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS).** | `src/app/task_management.{hpp,cpp}` |
 | `adr` | EXECUTABLE | Application entry point. Depends only on the domain. | `src/main.cpp` |
 | test targets | EXECUTABLE | Shared contract + adapter-specific tests. | `tests/*` |
 
@@ -44,11 +44,11 @@ adapter header isolation remains open and is not provided by the current roots.
 Established 2026-12-10 under Owner authorisation, on the basis of
 ARCH-PROPOSAL-007 (option D) and the Owner direction of 2026-12-10. Component
 identity — namespace `adr::app`, primary type `adr::app::TaskManagement` — confirmed
-by the Owner verdict of 2026-12-11. The boundary is **decided and recorded; not
-implemented** — no CMake target, header, source, or test exists for this component.
-Creation of the target is gated by ADR-CONTRACT-003 §12.1 (satisfied by this
-recording) **and** ADR-STD-001 §6 (contract approval, still pending: the contract is
-at `Owner Review`).
+by the Owner verdict of 2026-12-11. The boundary is **decided, recorded, and
+implemented** (2026-12-12, commit `9bf20f2`; independent STRATA verification PASS).
+The creation gates were satisfied: ADR-CONTRACT-003 §12.1 (2026-12-10, by this
+recording) and ADR-STD-001 §6 (contract approved 2026-12-12, commit `9b9e350`);
+target creation proceeded under Owner authorisation (2026-12-12).
 
 **Group 1 properties — fixed by the boundary decision** (ARCH-PROPOSAL-007 §6):
 
@@ -58,39 +58,39 @@ at `Owner Review`).
 | Primary type | `adr::app::TaskManagement` |
 | Responsibility | controlled Task operations and lifecycle management; sole writer to the Repository on behalf of consumers |
 | `adr_core` dependency | exists — Task Management returns `Task` by value and takes `TaskStatus` (ADR-CONTRACT-003 §4.3, §13) |
-| `adr_repo_api` dependency | **exists — established.** The Repository abstraction is an internal, non-consumer-facing dependency of Task Management (ADR-CONTRACT-003 §2.4). The CMake visibility mechanism expressing it is **provisional** — see «Repository dependency: established fact, provisional mechanism» below |
+| `adr_repo_api` dependency | **exists — established.** The Repository abstraction is an internal, non-consumer-facing dependency of Task Management (ADR-CONTRACT-003 §2.4). The CMake visibility mechanism expressing it is **final for the STATIC realization** (OQ-12 resolved, D1) — see «Repository dependency» below |
 | Concrete adapters | no dependency — the adapters remain interchangeable and independent of each other |
 
-**Group 2 properties — implementation form, left open** (OQ-12 unresolved): CMake
-target type, translation unit, header location, and source location are **not**
-recorded. The component name `adr_task_management` follows from the component; its
-target type and files are decided before implementation, not by this recording.
+**Group 2 properties — implementation form** (OQ-12 resolved by Owner decision D1,
+2026-12-12): CMake target type **STATIC**; translation unit
+`src/app/task_management.cpp`; public header `src/app/task_management.hpp`. Recorded
+2026-12-12 with the implementation (commit `9bf20f2`); see the implementation record
+below. The component name `adr_task_management` follows from the component.
 
-**Repository dependency: established fact, provisional mechanism, fixed invariant.**
-Three parts must not be conflated (Owner review, 2026-12-11):
+**Repository dependency: established fact, CMake mechanism (final for the STATIC
+realization), fixed invariant.** Three parts must not be conflated (Owner review,
+2026-12-11; mechanism status updated 2026-12-12):
 
 1. *Established architectural dependency:* Task Management depends on the Repository
    abstraction (`adr_repo_api`) as an internal, non-consumer-facing dependency. This
    holds whatever the implementation form turns out to be, and is part of the
    established boundary.
-2. *Provisional CMake mechanism:* the working expression of that dependency is a
-   `PRIVATE (LINK_ONLY)` edge, which is the correct form **for a STATIC target**. It
-   is recorded as provisional, not final: if OQ-12 resolves in favour of a
-   header-only (INTERFACE) realization, the dependency takes a different form, and
-   that anticipated form **must itself be verified to preserve the invariant** — a
-   plain INTERFACE dependency propagates its usage requirements, including include
-   directories, and could therefore violate the invariant; the INTERFACE label alone
-   guarantees nothing here. No alternative mechanism is chosen by this recording, and
-   OQ-12 is **not** resolved. The visibility scope cannot be treated as finally
-   established while the implementation form it depends on remains open; the boundary
-   is recorded as established **with a provisional CMake expression**, not as closed
-   in every detail.
+2. *CMake mechanism (final for the STATIC realization):* OQ-12 resolved in favour of
+   a STATIC realization (Owner decision D1, 2026-12-12); the dependency is expressed
+   as a `PRIVATE adr_repo_api` edge — the form this recording had identified as
+   correct for a STATIC target. The earlier provisional status is superseded: the
+   implementation form is no longer open. A header-only (INTERFACE) realization would
+   take a different form and propagates its usage requirements, including include
+   directories; it was not chosen. The invariant below is preserved by the selected
+   mechanism — demonstrated on the actual target (probes P2/P3/P4, see the
+   implementation record).
 3. *Fixed invariant the mechanism must preserve:* a consumer of Task Management does
    not receive the Repository as a compile or interface dependency through it (see the
-   Invariants section). Whatever CMake form OQ-12 eventually selects, it must preserve
-   this invariant, and that preservation must be demonstrated for the selected
-   mechanism after the target is created. The M1 negative check is evidence for a
-   candidate STATIC configuration, not proof for this component.
+   Invariants section). The selected mechanism preserves this invariant, and the
+   preservation is **demonstrated for the selected mechanism** on the actual target
+   (probes P2/P3/P4, commit `9bf20f2`; see the implementation record). The M1
+   negative check remains evidence for the candidate STATIC configuration; the P2/P3
+   probes run on the actual target are the proof for this component.
 
 **Injection contract** (OQ-1, resolved by Owner 2026-12-07): the constructor takes a
 non-owning `TaskRepository&` (option A1). Task Management may store the reference but
@@ -105,12 +105,12 @@ no Composition Root element exists and none is introduced by this recording.
   absence of a consumer **compile/interface** dependency on the Repository through
   Task Management; a link-only reference may remain in a consumer's link interface
   (see the link-level nuance below and the Invariants section). Consistency with the
-  **actual** build dependency graph (ADR-STD-001 §2) is **not yet established**: the
-  target and this edge do not exist in CMake yet, and the correspondence must be
-  verified with `cmake --graphviz` after the target is created and wired. The
-  `PRIVATE (LINK_ONLY)` form is the **provisional** CMake expression of the
-  established dependency (see above); the final form follows OQ-12 but must preserve
-  the invariant below.
+  **actual** build dependency graph (ADR-STD-001 §2) is **established**: verified with
+  `cmake --graphviz` after target creation (probe P1, commit `9bf20f2`) — edges
+  `adr_task_management → adr_core` (PUBLIC) and `adr_task_management → adr_repo_api`
+  (PRIVATE) present; no TM→adapter edge; the nine pre-existing edges unchanged. The
+  `PRIVATE` form is the final CMake expression for the STATIC realization (OQ-12
+  resolved, D1) and preserves the invariant below.
 - *Include level (M1 evidence for a candidate mechanism):* the M1 negative check
   (`include-root-m1-task.md` §9.2), run on a reproduced probe configuration outside
   the repository, confirmed that a `PRIVATE` dependency of a STATIC library does not
@@ -118,9 +118,18 @@ no Composition Root element exists and none is introduced by this recording.
   `task_repository.hpp`, while a consumer that does not explicitly link
   `adr_repo_api` or an adapter cannot (`file not found`). This confirms the behaviour
   of **that configuration**; it does **not** prove the invariant for
-  `adr_task_management` — the target does not exist, and OQ-12 leaves the
-  implementation form open. Preservation must be demonstrated for whichever mechanism
-  is selected, after target creation.
+  `adr_task_management` — the target did not exist at the time, and OQ-12 left the
+  implementation form open. Preservation was demonstrated for the selected mechanism
+  after target creation by the probes below.
+- *Include level (demonstrated on the actual target, 2026-12-12):* probe P2 (negative
+  include probe: a consumer TU linking only `adr_task_management` cannot include
+  `task_repository.hpp` — `file not found`) and probe P3 (positive consumer probe:
+  constructs `TaskManagement`, calls all three operations, handles all result kinds —
+  compiles and links without any repository header) were run on the actual target
+  (commit `9bf20f2`). Probe P4 recorded: a link-only reference to `adr_repo_api`
+  remains in the consumer's link interface at graph level; it grants no compile-time
+  access and adds no link artifact. The invariant is preserved for the selected
+  mechanism.
 - *Link-level nuance:* a `PRIVATE (LINK_ONLY)` dependency of a STATIC library **can**
   remain present in a consumer's link interface for symbol resolution; what is not
   propagated are the include usage requirements. The enforced property is therefore
@@ -135,6 +144,39 @@ no Composition Root element exists and none is introduced by this recording.
   described as forbidding consumers from reaching the Repository; the gaps above are
   the honest statement of what the current configuration does and does not enforce.
 
+**Implementation record (2026-12-12):** the component was implemented under Owner
+authorisation, on the basis of the approved STRATA design decisions D1–D5 (proposal
+recorded at `strata-design-proposal-2026-12-12.md`; the proposal itself is advisory
+and unchanged). Commit `9bf20f2`:
+
+- CMake target `adr_task_management` (**STATIC**); public header
+  `src/app/task_management.hpp`; translation unit `src/app/task_management.cpp`.
+- Dependencies: **PUBLIC** `adr_core` (the public API returns `Task` by value and
+  takes `TaskStatus`); **PRIVATE** `adr_repo_api` (internal, non-consumer-facing; the
+  public header forward-declares `TaskRepository` and does not expose Repository
+  headers). No concrete-adapter dependency.
+- Contract test target `adr_task_management_tests` (`tests/task_management_test.cpp`;
+  STRATA Level A suite T1–T10 plus an InMemory smoke test), registered with CTest.
+- Independent STRATA verification: **PASS** (Owner acceptance, 2026-12-12).
+- Boundary probes P1–P4 executed (Level B): graph consistency verified (P1);
+  Repository-header isolation demonstrated on the actual target (P2 negative include
+  probe fails as required; P3 positive consumer probe compiles and links without any
+  repository header; P4 link-level reference recorded — no compile access, no link
+  artifact).
+- OQ closures by Owner decision: **OQ-12** — STATIC realization with verified
+  dependency isolation (D1); **OQ-3** — RT-1 operation-specific result structs plus
+  Task Management-local ID validation (D2); **OQ-4** — K0: no clock injection, no
+  `adr_core` change (D3); **OQ-6** — verification design as implemented and
+  independently verified (D5). **F-3 Reading A** recorded per D4: an invalid
+  `proposedNextStatus` is rejected with `std::invalid_argument` regardless of whether
+  a Task with the given ID exists.
+
+Note on verification scope: the Repository strong-guarantee properties
+(ADR-CONTRACT-001 §6.2/§6.3) are source-verified, not runtime fault-injected into a
+real adapter; the test double demonstrates Task Management's behaviour (propagation,
+exactly-one write attempt), not the adapter's preservation. Test-coverage statements
+follow the STRATA verification report; this record does not extend them.
+
 ## Dependency graph
 
 Dependency convention: every arrow points from the **dependent** (the target that links or requires) to the **dependency** (the target that is linked or required). Both symbols follow it: `▲` points from the lower target up to the one above it, and `──▶` points left to right.
@@ -142,25 +184,26 @@ Dependency convention: every arrow points from the **dependent** (the target tha
 adr_core  (STATIC)
    ▲  INTERFACE
 adr_repo_api  (INTERFACE: TaskRepository abstraction + error types)
-   ▲  PUBLIC              ▲  PUBLIC         ▲  PRIVATE (LINK_ONLY) — provisional mechanism; target not yet created
-adr_repo (InMemory)      adr_sqlite_repo    adr_task_management (adr::app::TaskManagement — decided, not implemented)
+   ▲  PUBLIC              ▲  PUBLIC         ▲  PRIVATE — final form for the STATIC realization (OQ-12 resolved, D1); graphviz-verified (P1)
+adr_repo (InMemory)      adr_sqlite_repo    adr_task_management (adr::app::TaskManagement — STATIC, implemented 2026-12-12)
                           ─▶ SQLite::SQLite3  (PRIVATE)
    ▲  PRIVATE  [by a future consumer; assembly place deferred (OQ-1) — no such edge exists yet]
 (future consumer — not established; no Composition Root element exists at Level 3)
 
 adr_repo_tests         PRIVATE ─▶ adr_repo
 adr_sqlite_repo_tests  PRIVATE ─▶ adr_sqlite_repo, SQLite::SQLite3
+adr_task_management_tests  PRIVATE ─▶ adr_task_management, adr_repo
 adr (executable)       PRIVATE ─▶ adr_core
 adr_tests              PRIVATE ─▶ adr_core
 ```
 
-The `adr_task_management` edge is **declared, not built**: the target does not exist
-yet (creation gated by ADR-CONTRACT-003 §12.1 and ADR-STD-001 §6). The actual CMake
-graph therefore still has 9 edges and is unchanged; the declared edge joins it only
-when the target is created and wired. Verification against `cmake --graphviz` is part
-of the later wiring task, not of this recording. The `PRIVATE (LINK_ONLY)` visibility
-shown is the **provisional** CMake expression of the established dependency; the final
-form follows OQ-12 (see the boundary section).
+The `adr_task_management` edge is **built and verified** (2026-12-12, commit
+`9bf20f2`): `cmake --graphviz` confirms `adr_task_management → adr_core` (PUBLIC) and
+`adr_task_management → adr_repo_api` (PRIVATE); no TM→adapter edge; the nine
+pre-existing edges unchanged. The test target adds `adr_task_management_tests →
+adr_task_management` and `→ adr_repo` (both PRIVATE). The `PRIVATE` visibility shown
+is the final CMake expression for the STATIC realization (OQ-12 resolved, D1; see the
+boundary section).
 
 Edge semantics (verified via `cmake --graphviz`):
 
@@ -169,7 +212,9 @@ Edge semantics (verified via `cmake --graphviz`):
 - `adr_sqlite_repo → adr_repo_api`: **Public** — SQLite implements the abstraction; its public header derives from `TaskRepository`.
 - `adr_sqlite_repo → SQLite::SQLite3`: **Private** — SQLite is a private implementation detail (PImpl) and never leaks to consumers.
 - `adr_repo_tests → adr_repo`, `adr_sqlite_repo_tests → adr_sqlite_repo` and `adr_sqlite_repo_tests → SQLite::SQLite3`, `adr_tests → adr_core`, and `adr → adr_core`: **Private** — each target depends only on what it directly uses; test targets and the `adr` executable never depend on a sibling adapter.
-- `adr_task_management → adr_repo_api`: **Provisional Private (LINK_ONLY), declared — not yet in the CMake graph.** Task Management reads and writes Task state through the Repository; the established fact is the internal dependency itself (ADR-CONTRACT-003 §2.4). The visibility form is provisional pending OQ-12 and will be verified with `cmake --graphviz` at wiring time.
+- `adr_task_management → adr_core`: **Public** — the public API returns `Task` by value and takes `TaskStatus`.
+- `adr_task_management → adr_repo_api`: **Private** — the final CMake expression of the internal dependency for the STATIC realization (OQ-12 resolved, D1). Task Management reads and writes Task state through the Repository; the dependency is internal and non-consumer-facing (ADR-CONTRACT-003 §2.4), and the public header forward-declares `TaskRepository` without exposing Repository headers. Verified with `cmake --graphviz` (probe P1, commit `9bf20f2`).
+- `adr_task_management_tests → adr_task_management` and `→ adr_repo`: **Private** — the contract test target depends only on what it directly uses.
 
 ## Invariants
 
@@ -177,7 +222,7 @@ Edge semantics (verified via `cmake --graphviz`):
 - The abstraction is owned by `adr_repo_api`, not by either implementer.
 - `SQLite::SQLite3` is private to `adr_sqlite_repo`.
 - The `adr` application does not depend on `adr_repo_api` or either adapter.
-- A consumer of `adr_task_management` does not receive the Repository (`adr_repo_api`) as a compile or interface dependency through it. A link-only dependency on `adr_repo_api` may remain in the consumer's link interface for symbol resolution; that does not grant compile-time access to repository headers. The invariant is fixed independently of the mechanism: the mechanism is provisional (OQ-12), and its preservation must be demonstrated for the selected mechanism after the target is created. The M1 negative check (`include-root-m1-task.md` §9.2) is evidence for a candidate STATIC configuration, not proof for this component.
+- A consumer of `adr_task_management` does not receive the Repository (`adr_repo_api`) as a compile or interface dependency through it. A link-only dependency on `adr_repo_api` may remain in the consumer's link interface for symbol resolution; that does not grant compile-time access to repository headers. The invariant is fixed independently of the mechanism. OQ-12 resolved in favour of STATIC (D1, 2026-12-12); preservation is **demonstrated for the selected mechanism** on the actual target (probes P2/P3/P4, commit `9bf20f2`; independent STRATA verification PASS). The M1 negative check (`include-root-m1-task.md` §9.2) remains evidence for the candidate STATIC configuration; the P2/P3 probes run on the actual target are the proof for this component.
 - `adr_task_management` does not depend on either concrete adapter; the adapters remain interchangeable.
 - Physical header layout remains unchanged. Headers are not moved.
 - Include-root configuration and include directives are intentionally changed under M1. Include paths now correspond to component boundaries.
