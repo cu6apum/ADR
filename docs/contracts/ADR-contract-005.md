@@ -4,8 +4,8 @@
 **Document Version:** 0.1
 **Interface Contract Version:** 0.1
 **Interface:** `adr::result::ResultStore` *(component identity recorded in the component inventory, 2026-12-13 — see §11)*
-**Status:** Draft
-**Classification:** Tier 2 — Internal Component Interface *(expected per ARCH-PROPOSAL-008 §6.2; classification confirmation is Project Owner authority under ADR-STD-001 §10.1 — see §0)*
+**Status:** Review
+**Classification:** Tier 2 — Internal Component Interface *(confirmed by Project Owner decision, 2026-12-13 — see §0)*
 **Governing Standard:** ADR-STD-001 v1.0
 **Scope:** The boundary through which an authorized consumer durably persists execution results and their association with the originating Task, and retrieves stored results independently of any Task access.
 
@@ -13,11 +13,11 @@
 
 ---
 
-## 0. Classification rationale (Tier 2 — expected; Owner confirmation pending)
+## 0. Classification rationale (Tier 2 — confirmed by Project Owner, 2026-12-13)
 
 Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning component* for use by authorized external components or integrations; a **Tier 2** interface is an internal component interface between a producer and its consumers *within* the architecture.
 
-This interface is consumed within the ADR architecture by the composition context (`adr_task_execution`, ARCH-PROPOSAL-008 D3) and by no external integrator at this stage; ARCH-PROPOSAL-008 §6.2 records "Tier 2 expected". The classification is therefore drafted as **Tier 2**; final confirmation is Project Owner authority under ADR-STD-001 §10.1 and is not claimed by this document. The specification depth below is proportionate to the criticalness, complexity, and blast radius of a durable-persistence boundary (ADR-STD-001 §9).
+This interface is consumed within the ADR architecture by the composition context (`adr_task_execution`, ARCH-PROPOSAL-008 D3) and by no external integrator at this stage; ARCH-PROPOSAL-008 §6.2 records "Tier 2 expected". The classification is **Tier 2**, confirmed by Project Owner decision (2026-12-13; ADR-STD-001 §10.1). The specification depth below is proportionate to the criticalness, complexity, and blast radius of a durable-persistence boundary (ADR-STD-001 §9).
 
 ## 1. Purpose and terminology
 
@@ -251,8 +251,8 @@ What is **deferred to Level 4 / implementation** is the internal structure of th
 
 ### 11.1 Lifecycle precondition
 
-The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. Advancement to `Review` or `Approved`, and any implementation, require explicit Project Owner decision under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
+The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. This contract has been advanced from `Draft` to `Review` by Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1) — an administrative advancement, not approval. Advancement to `Approved`, and any implementation, require explicit Project Owner decision under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
 
 ---
 
-*Draft — authored under the Owner authorisation of 2026-12-13 (D6, limited to contract drafting per ARCH-PROPOSAL-008). Not approved; the author (an automated agent) does not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft.*
+*Review — authored under the Owner authorisation of 2026-12-13 (D6, limited to contract drafting per ARCH-PROPOSAL-008); advanced from Draft by Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1), with the Tier 2 classification confirmed. Not approved; implementation remains gated (ADR-STD-001 §6); the author (an automated agent) does not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft → Review (2026-12-13, administrative advancement; contract and interface versions unchanged at 0.1).*

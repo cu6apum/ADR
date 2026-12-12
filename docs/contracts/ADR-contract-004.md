@@ -4,8 +4,8 @@
 **Document Version:** 0.1
 **Interface Contract Version:** 0.1
 **Interface:** `adr::provider::ModelProviderAdapter` *(component identity recorded in the component inventory, 2026-12-13 — see §10)*
-**Status:** Draft
-**Classification:** Tier 2 — Internal Component Interface *(expected per ARCH-PROPOSAL-008 §6.1; classification confirmation is Project Owner authority under ADR-STD-001 §10.1 — see §0)*
+**Status:** Review
+**Classification:** Tier 2 — Internal Component Interface *(confirmed by Project Owner decision, 2026-12-13 — see §0)*
 **Governing Standard:** ADR-STD-001 v1.0
 **Scope:** The boundary through which an authorized consumer performs one synchronous submission to one configured external model provider and receives the provider's response as an opaque-to-ADR text result.
 
@@ -13,11 +13,11 @@
 
 ---
 
-## 0. Classification rationale (Tier 2 — expected; Owner confirmation pending)
+## 0. Classification rationale (Tier 2 — confirmed by Project Owner, 2026-12-13)
 
 Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning component* for use by authorized external components or integrations; a **Tier 2** interface is an internal component interface between a producer and its consumers *within* the architecture.
 
-This interface is consumed within the ADR architecture by the composition context (`adr_task_execution`, ARCH-PROPOSAL-008 D3) and by no external integrator at this stage; ARCH-PROPOSAL-008 §6.1 records "Tier 2 expected". The classification is therefore drafted as **Tier 2**; final confirmation is Project Owner authority under ADR-STD-001 §10.1 and is not claimed by this document. If the interface is ever exposed beyond the ADR process, it is reclassified to Tier 3 at that point. The specification depth below is proportionate to the criticalness, complexity, and blast radius of a single-operation external-transport boundary (ADR-STD-001 §9).
+This interface is consumed within the ADR architecture by the composition context (`adr_task_execution`, ARCH-PROPOSAL-008 D3) and by no external integrator at this stage; ARCH-PROPOSAL-008 §6.1 records "Tier 2 expected". The classification is **Tier 2**, confirmed by Project Owner decision (2026-12-13; ADR-STD-001 §10.1). If the interface is ever exposed beyond the ADR process, it is reclassified to Tier 3 at that point. The specification depth below is proportionate to the criticalness, complexity, and blast radius of a single-operation external-transport boundary (ADR-STD-001 §9).
 
 ## 1. Purpose and terminology
 
@@ -72,16 +72,16 @@ One operation — `submit(request) → response`. Synchronous, single-shot. The 
 - *Work statement text* — required. The text submitted for execution.
 - *Caller context text* — optional. Additional caller-supplied context.
 
-**Response on success.** The response text plus provider-side identity information sufficient to record which provider produced it. The response text is the provider's response **as received** — no semantic transformation, no trimming, no re-encoding beyond transport necessity.
+**Response on success.** The response text plus the identity of the configured provider. The adapter is configured for exactly one concrete provider (§3.2); for every outcome in which the provider responded (`Succeeded`, `ProviderError`), that configured identity is known and is recorded from the configuration — it is not obtained from provider-supplied response metadata. The response text is the provider's response **as received** — no semantic transformation, no trimming, no re-encoding beyond transport necessity.
 
-**Failure outcomes.** Reported as failure outcomes (§5); response text is present only when the provider returned one, and provider identity is recorded when known.
+**Failure outcomes.** Reported as failure outcomes (§5); response text — including provider-supplied error detail text — is present only when the provider returned one. The configured provider identity is recorded for `ProviderError` (the provider responded); for `ProviderUnavailable` no response was received, so provider identity need not be recorded in the outcome.
 
 **Input validity.** The work statement text must be non-empty and not solely whitespace — the established ADR textual-validity convention (ADR-CONTRACT-001 §3.4; ADR-CONTRACT-003 §5.1). Caller context, when supplied, is not validity-checked: it is transported as given. This contract fixes **no byte limits of its own** on request or response text; provider-side limits are external facts, and a provider-side rejection is reported through the failure outcomes of §5.2, never as successful completion and never as silent truncation by the adapter.
 
 **Result shape (observable semantics).** The operation's observable outcome is one of:
-- `Succeeded` — the provider returned a response; carries the response text (as received) and provider-side identity information when known;
-- `ProviderError` — the provider returned a refusal or error response; carries provider-supplied error detail text when the provider returned one, and provider-side identity information (the provider responded, so its identity is known);
-- `ProviderUnavailable` — the provider could not be reached or the transport failed; carries no response text.
+- `Succeeded` — the provider returned a response; carries the response text (as received) and the configured provider identity;
+- `ProviderError` — the provider returned a refusal or error response; carries provider-supplied error detail text when the provider returned one, and the configured provider identity (the provider responded, so its identity is known);
+- `ProviderUnavailable` — the provider could not be reached or the transport failed; carries no response text, and provider identity need not be recorded in the outcome (no response was received).
 
 `Succeeded` is the only outcome that constitutes successful completion. A failure outcome is never reported as `Succeeded`, and no failure category is silently converted into another (ADR-STD-001 §3.4).
 
@@ -235,8 +235,8 @@ What is **deferred to Level 4 / implementation** is the internal structure of th
 
 ### 10.1 Lifecycle precondition
 
-The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. Advancement to `Review` or `Approved`, and any implementation, require explicit Project Owner decision under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
+The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. This contract has been advanced from `Draft` to `Review` by Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1) — an administrative advancement, not approval. Advancement to `Approved`, and any implementation, require explicit Project Owner decision under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
 
 ---
 
-*Draft — authored under the Owner authorisation of 2026-12-13 (D6, limited to contract drafting per ARCH-PROPOSAL-008). Not approved; the author (an automated agent) does not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft.*
+*Review — authored under the Owner authorisation of 2026-12-13 (D6, limited to contract drafting per ARCH-PROPOSAL-008); advanced from Draft by Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1), with the Tier 2 classification confirmed and STRATA finding F-1 (provider-identity wording, §3.1) resolved. Not approved; implementation remains gated (ADR-STD-001 §6); the author (an automated agent) does not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft → Review (2026-12-13, administrative advancement; contract and interface versions unchanged at 0.1).*
