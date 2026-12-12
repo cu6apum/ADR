@@ -359,9 +359,18 @@ the enabling means by which capabilities are provided.
 -   **Tools and external information sources** — means used by the system
     (Level 1 §4.1).
 -   **Persistence beyond the repository** — retention, cleanup, deletion,
-    archival, and history/audit independent of working records (roadmap).
-    Deletion and archival are administrative operations over stored data, not
-    Task state transitions.
+    archival, and history/audit independent of working records (roadmap),
+    and persistence of execution results: the outcome of execution work and
+    its association with the originating Task. Deletion and archival are
+    administrative operations over stored data, not Task state transitions.
+    Execution-result persistence is distinct from Task lifecycle persistence
+    (the Repository, ADR-CONTRACT-001) and from Task lifecycle control
+    (Task Management, ADR-CONTRACT-003). The owner of persisted result state
+    is explicit at the boundary (§9.4); whether its realization requires a
+    dedicated component, and that component's identity, dependencies, and
+    interfaces, are Level 4 design decisions subject to Owner approval.
+    Storing a result confers no approval or acceptance status on it and
+    establishes no provenance or derivation relationship between stored items.
 
 ## 7. Contracts and Interaction Mechanisms
 
@@ -543,7 +552,12 @@ or a changed interaction mechanism triggers a return to Level 3 (§5, §12).
 -   The quality-control and verification mechanisms, evidence requirements,
     and competence-matching procedures (§3.4, §9.3).
 -   Memory and learning; model providers; executors; tools and external
-    sources; persistence beyond the repository (§6.3).
+    sources; persistence beyond the repository (§6.3). For execution-result
+    persistence, the responsibility is identified in §6.3 and explicit
+    ownership at its boundary is required (§9.4). Whether its realization
+    requires a dedicated component, and that component's identity,
+    dependencies, and interfaces, are Level 4 design decisions subject
+    to Owner approval.
 -   The full Execution Management architecture and its remaining
     responsibilities — resource allocation, dependency and parallelism
     management, executor coordination, and results integration (§6.3).
