@@ -53,6 +53,24 @@ target_link_libraries(adr_sqlite_repo PUBLIC adr_repo_api
     PRIVATE SQLite::SQLite3)
 target_compile_features(adr_sqlite_repo PUBLIC cxx_std_20)
 
+# Task Management: контролируемая граница ADR-CONTRACT-003 (Tier 2, Approved).
+# Реализация STATIC (STRATA D1): публичная зависимость от домена (PUBLIC —
+# публичный API возвращает Task по значению и принимает TaskStatus); приватная
+# зависимость от абстракции репозитория (PRIVATE) — записанное провизорное
+# выражение установленной внутренней зависимости (component-boundaries.md,
+# форма, проверенная пробой M1, для статической цели). Публичный заголовок не
+# экспонирует заголовки Repository:
+# инвариант «consumer не получает Repository как compile/interface dependency
+# через Task Management» сохраняется; сохранность демонстрируется пробами P2/P3.
+add_library(adr_task_management STATIC
+    src/app/task_management.cpp
+)
+target_include_directories(adr_task_management PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/app
+)
+target_link_libraries(adr_task_management PUBLIC adr_core PRIVATE adr_repo_api)
+target_compile_features(adr_task_management PUBLIC cxx_std_20)
+
 add_executable(adr
     src/main.cpp
 )
@@ -80,4 +98,14 @@ if(BUILD_TESTING)
         SQLite::SQLite3)
     target_compile_features(adr_sqlite_repo_tests PRIVATE cxx_std_20)
     add_test(NAME adr_sqlite_repo_test COMMAND adr_sqlite_repo_tests)
+
+    # Контрактные тесты Task Management (STRATA Level A, T1–T10): двойник с
+    # счётчиками/отказами + smoke на настоящем InMemoryTaskRepository.
+    add_executable(adr_task_management_tests
+        tests/task_management_test.cpp
+    )
+    target_link_libraries(adr_task_management_tests PRIVATE
+        adr_task_management adr_repo)
+    target_compile_features(adr_task_management_tests PRIVATE cxx_std_20)
+    add_test(NAME adr_task_management_test COMMAND adr_task_management_tests)
 endif()
