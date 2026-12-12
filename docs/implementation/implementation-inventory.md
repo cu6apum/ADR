@@ -408,7 +408,7 @@ The following table is a factual snapshot, not a roadmap.
 | Repository contract tests | Implemented |
 | Application-level Task Management | Implemented (2026-12-12, commit `9bf20f2`; independent STRATA verification PASS) |
 | Controlled application-facing Task operations | Implemented as the `adr_task_management` component; no consumer-facing composition exists yet (no Composition Root) |
-| Application-level lifecycle persistence coordination | Implemented within Task Management (exactly-one write per successful operation); no composition root yet |
+| Application-level lifecycle persistence coordination | Implemented within Task Management: exactly one Repository write per successful Create and successful Transition; Get performs no write. No Composition Root yet |
 | Task assignment | Not implemented |
 | Executor registry | Not implemented |
 | Execution coordination | Not implemented |
