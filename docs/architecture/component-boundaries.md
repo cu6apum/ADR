@@ -194,9 +194,10 @@ Revision 6). Component names confirmed by the Owner (Q2 resolved):
 As with `adr_task_management` at its establishment, a component may be
 recorded before its target exists: **all three targets are not created; no
 implementation is authorised.** The two interface contracts required by
-ADR-STD-001 §2/§6 (model-provider adapter; result store) are not drafted —
-contract drafting remains deferred (D6), and no contract identifier is
-allocated by this recording.
+ADR-STD-001 §2/§6 (model-provider adapter; result store) were drafted on
+2026-12-13 under the Owner authorisation of D6 (limited to drafting):
+ADR-CONTRACT-004 and ADR-CONTRACT-005, both with status **Draft**;
+identifiers allocated per `docs/identifier-register.md`.
 
 | Component | Type | Identity | Dependencies (ARCH-PROPOSAL-008 §6) |
 |---|---|---|---|

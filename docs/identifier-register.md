@@ -43,8 +43,8 @@ trust the document."
 |---|---|---|---|
 | `ADR-NNN` | decision records | 001 | 002 |
 | `ADR-STD-NNN` | interface and engineering standards | 001 | 002 |
-| `ADR-CONTRACT-NNN` | interface contracts | 001, 002, 003 | 004 |
-| `ARCH-PROPOSAL-NNN` | architectural proposals and decisions | 006, 007 | 008 |
+| `ADR-CONTRACT-NNN` | interface contracts | 001, 002, 003, 004, 005 | 006 |
+| `ARCH-PROPOSAL-NNN` | architectural proposals and decisions | 006, 007, 008 | 009 |
 | `AQ-NNN` | open architectural questions | 001, 002 | 003 |
 
 The three `ADR-*-001` identifiers belong to **different** families and denote
@@ -80,8 +80,10 @@ Next free: **002**.
 | 001 | ADR-CONTRACT-001 — TaskRepository Interface Contract | `docs/contracts/task-repository-contract.md` |
 | 002 | ADR-CONTRACT-002 — Stored Object Contract | `docs/contracts/ADR-contract-002.md` |
 | 003 | ADR-CONTRACT-003 — Task Management Interface Contract | `docs/contracts/ADR-contract-003.md` |
+| 004 | ADR-CONTRACT-004 — Model Provider Adapter Interface Contract | `docs/contracts/ADR-contract-004.md` |
+| 005 | ADR-CONTRACT-005 — Result Store Interface Contract | `docs/contracts/ADR-contract-005.md` |
 
-Next free: **004**.
+Next free: **006**.
 
 ## `ARCH-PROPOSAL-NNN` — architectural proposals
 
@@ -89,8 +91,9 @@ Next free: **004**.
 |---|---|---|
 | 006 | Architecture Proposal — TaskRepository Abstraction Ownership | `docs/architecture/repository-abstraction-ownership.md` |
 | 007 | Architecture Proposal — Task Management Component Boundary | `docs/architecture/task-management-component-boundary.md` |
+| 008 | Architecture Proposal — First Working ADR Agent: Task Execution through One Model Provider | `docs/architecture/first-agent-execution-boundary.md` |
 
-Next free: **008**.
+Next free: **009**.
 
 **Note on 007.** This number was assigned by continuation before this register
 existed, and its confirmation was recorded as an open question
