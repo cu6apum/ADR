@@ -3,8 +3,8 @@
 **Document ID:** ADR-CONTRACT-003
 **Document Version:** 0.1
 **Interface Contract Version:** 0.1
-**Interface:** `adr::app::TaskManagement` *(provisional symbol; concrete namespace and type deferred to Level 4)*
-**Status:** Review
+**Interface:** `adr::app::TaskManagement` *(component identity established at Level 4 and recorded in the component inventory — see §12)*
+**Status:** Approved
 **Classification:** Tier 2 — Internal Component Interface *(Project Owner decision, 2026-12-12; rationale and the Tier 2/Tier 3 boundary are discussed in §0)*
 **Governing Standard:** ADR-STD-001 v1.0
 **Scope:** The controlled boundary through which authorized consumers perform permitted Task operations and Task lifecycle transitions.
@@ -254,7 +254,7 @@ This contract does not define transactional grouping for retries and specifies n
 
 ### 7.7 Transaction boundaries
 
-Atomicity is per-operation (§7.1): each successful `Create` or `Transition` performs exactly one Repository write (§7.2), and on failure the prior stored state is fully preserved (§7.1). **No multi-operation transaction boundary is specified by this contract.** Each operation is an independent unit; there is no transaction spanning multiple operations (for example, `Create` followed by `Transition`). This is consistent with the Repository contract, which provides no multi-operation transaction boundary (ADR-CONTRACT-001 §6.2).
+Atomicity is per-operation (§7.1): each successful `Create` or `Transition` performs exactly one Repository write (§7.2), and for failures before and during the Repository write the prior stored state is fully preserved (§7.1). **No multi-operation transaction boundary is specified by this contract.** Each operation is an independent unit; there is no transaction spanning multiple operations (for example, `Create` followed by `Transition`). This is consistent with the Repository contract, which provides no multi-operation transaction boundary (ADR-CONTRACT-001 §6.2).
 
 ### 7.8 Timeout and cancellation
 
@@ -333,7 +333,7 @@ Establishing the concrete boundary is a Level 4 task and is a precondition for a
 
 ## 13. Object ownership and lifetime
 
-- `Create`, `Get`, and `Transition` take their inputs by value — `id` for every operation, `description` for `Create`, and `proposedNextStatus` for `Transition` — and return `Task` **copies** by value. Task Management neither borrows nor retains caller-owned input data across a call, and no operation accepts a `Task` from the caller (consistent with ADR-CONTRACT-001 §6.1).
+- `Create`, `Get`, and `Transition` take their inputs by value — `id` for every operation, `description` for `Create`, and `proposedNextStatus` for `Transition`. The outcomes that carry a Task — `Created` and `Conflict` (`Create`), `Found` (`Get`), and `Applied` (`Transition`) — return a `Task` **copy** by value; `NotFound` and `NotPermitted` carry no Task (§4.4). Task Management neither borrows nor retains caller-owned input data across a call, and no operation accepts a `Task` from the caller (consistent with ADR-CONTRACT-001 §6.1).
 - The caller owns the returned copy; Task Management retains ownership of its own stored copy. Mutating a returned copy does not change stored state.
 - No operation exposes or transfers ownership of internal storage. No caller-owned resource is retained or transferred.
 - **Copy-cost model.** Copying is part of the interface behaviour: the outcomes that carry a `Task` — `Created` and `Conflict` (`Create`), `Found` (`Get`), and `Applied` (`Transition`) — each return a `Task` copy by value (§4.4); `NotFound` and `NotPermitted` carry no Task. Each returned copy is an independent value — mutating it does not change stored state (above). A copy carries the Task's fields as defined by the Domain model (§3); the textual contribution of its fields is bounded by the limits of §3.1 (at most 4096 bytes of `id`, at most 1 MiB of `description`), so the `description` field can dominate the size of a returned copy. These limits bound only the textual contribution; they do not bound the complete in-memory size of a `Task` object (other fields — status and timestamps — also occupy space). No performance, allocation-count, or move-semantics guarantee is made; those are implementation concerns outside this contract.
@@ -346,4 +346,4 @@ Establishing the concrete boundary is a Level 4 task and is a precondition for a
 
 ---
 
-*Review — advanced from Owner Review by Project Owner decision (2026-12-12; ADR-STD-001 §6, §10.1). Administrative advancement to Review; not approval.*
+*Approved — Project Owner decision (2026-12-12; ADR-STD-001 §6, §10.1). Lifecycle: Owner Review → Review (2026-12-12, administrative advancement) → Approved.*
