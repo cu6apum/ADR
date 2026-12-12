@@ -4,12 +4,12 @@
 **Document Version:** 0.1
 **Interface Contract Version:** 0.1
 **Interface:** `adr::result::ResultStore` *(component identity recorded in the component inventory, 2026-12-13 — see §11)*
-**Status:** Review
+**Status:** Approved
 **Classification:** Tier 2 — Internal Component Interface *(confirmed by Project Owner decision, 2026-12-13 — see §0)*
 **Governing Standard:** ADR-STD-001 v1.0
 **Scope:** The boundary through which an authorized consumer durably persists execution results and their association with the originating Task, and retrieves stored results independently of any Task access.
 
-> This contract specifies *what* the Result Store boundary guarantees to its consumers. It does not change or extend ADR-CONTRACT-001 (Task Repository), ADR-CONTRACT-002 (Stored Object), or ADR-CONTRACT-003 (Task Management); it does not define the Model Provider Adapter boundary (ADR-CONTRACT-004); and it does not fix the internal design or storage mechanism of the Result Store. It was drafted under the Owner authorisation of 2026-12-13 (D6, limited to drafting); it is **not approved** and authorises no implementation (ADR-STD-001 §6).
+> This contract specifies *what* the Result Store boundary guarantees to its consumers. It does not change or extend ADR-CONTRACT-001 (Task Repository), ADR-CONTRACT-002 (Stored Object), or ADR-CONTRACT-003 (Task Management); it does not define the Model Provider Adapter boundary (ADR-CONTRACT-004); and it does not fix the internal design or storage mechanism of the Result Store. It was drafted under the Owner authorisation of 2026-12-13 (D6, limited to drafting) and **approved by the Project Owner on 2026-12-13** (ADR-STD-001 §6, §10.1); the approval authorises implementation against this contract under ADR-STD-001 §6, and no implementation has been authorised or begun by it.
 
 ---
 
@@ -251,8 +251,8 @@ What is **deferred to Level 4 / implementation** is the internal structure of th
 
 ### 11.1 Lifecycle precondition
 
-The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. This contract has been advanced from `Draft` to `Review` by Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1) — an administrative advancement, not approval. Advancement to `Approved`, and any implementation, require explicit Project Owner decision under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
+The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. Lifecycle: advanced from `Draft` to `Review` by Project Owner decision (2026-12-13; administrative advancement), then **approved by the Project Owner on 2026-12-13** (ADR-STD-001 §6, §10.1). Under ADR-STD-001 §6 the `Approved` status authorises implementation against this contract; that authorisation is not self-executing — no implementation work has been authorised or begun by this decision, and any implementation requires a separate explicit Owner authorisation.
 
 ---
 
-*Review — authored under the Owner authorisation of 2026-12-13 (D6, limited to contract drafting per ARCH-PROPOSAL-008); advanced from Draft by Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1), with the Tier 2 classification confirmed. Not approved; implementation remains gated (ADR-STD-001 §6); the author (an automated agent) does not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft → Review (2026-12-13, administrative advancement; contract and interface versions unchanged at 0.1).*
+*Approved — Project Owner decision (2026-12-13; ADR-STD-001 §6, §10.1). Authored under the Owner authorisation of 2026-12-13 (D6, limited to contract drafting per ARCH-PROPOSAL-008); at the Review stage the Tier 2 classification was confirmed. The approval authorises implementation against the contract under ADR-STD-001 §6; no implementation has been authorised or begun by this decision. The author (an automated agent) did not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft → Review (2026-12-13, administrative advancement) → Approved (2026-12-13); contract and interface versions unchanged at 0.1.*
