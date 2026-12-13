@@ -43,7 +43,7 @@ trust the document."
 |---|---|---|---|
 | `ADR-NNN` | decision records | 001 | 002 |
 | `ADR-STD-NNN` | interface and engineering standards | 001 | 002 |
-| `ADR-CONTRACT-NNN` | interface contracts | 001, 002, 003, 004, 005 | 006 |
+| `ADR-CONTRACT-NNN` | interface contracts | 001, 002, 003, 004, 005, 006 | 007 |
 | `ARCH-PROPOSAL-NNN` | architectural proposals and decisions | 006, 007, 008 | 009 |
 | `AQ-NNN` | open architectural questions | 001, 002 | 003 |
 
@@ -82,8 +82,9 @@ Next free: **002**.
 | 003 | ADR-CONTRACT-003 — Task Management Interface Contract | `docs/contracts/ADR-contract-003.md` |
 | 004 | ADR-CONTRACT-004 — Model Provider Adapter Interface Contract | `docs/contracts/ADR-contract-004.md` |
 | 005 | ADR-CONTRACT-005 — Result Store Interface Contract | `docs/contracts/ADR-contract-005.md` |
+| 006 | ADR-CONTRACT-006 — Executor Interface Contract | `docs/contracts/ADR-contract-006.md` |
 
-Next free: **006**.
+Next free: **007**.
 
 ## `ARCH-PROPOSAL-NNN` — architectural proposals
 

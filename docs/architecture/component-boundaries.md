@@ -20,7 +20,8 @@ are established; the repository-layer content is unchanged.
 | `adr_task_management` | STATIC | Controlled Task operations and lifecycle management (`adr::app::TaskManagement`): mediates permitted Task operations between consumers and the Domain and Repository; sole writer to the Repository on behalf of consumers (ADR-CONTRACT-003 §9). **Boundary decided 2026-12-10; implemented 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS).** | `src/app/task_management.{hpp,cpp}` |
 | `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider; response capture (`adr::provider::ModelProviderAdapter`). No Task awareness, no persistence. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
 | `adr_result_store` | STATIC | Durable persistence and retrieval of execution results and their association with the originating Task (`adr::result::ResultStore`). No Task state, no lifecycle control. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
-| `adr_task_execution` | EXECUTABLE | Initial Composition Root: assembles Task Management, the SQLite repository, the provider adapter, and the result store; drives the first-agent scenario. Owns no coordination responsibility. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
+| `adr_executor_adapter` | STATIC | Implementation of the replaceable ADR-facing Executor interface (namespace `adr::executor`): accepts delegated engineering work, coordinates its execution in an execution environment, reports outcomes and evidence within ADR-established authority constraints. OpenCode HTTP integration is private to it. No Task lifecycle, no Result Store, no provider-adapter dependency. **Boundary recorded 2026-12-13 (Owner decision); target not created.** | *(not created)* |
+| `adr_task_execution` | EXECUTABLE | Initial Composition Root: assembles Task Management, the SQLite repository, the provider adapter, and the result store; drives the first-agent scenario. Additionally uses `adr_executor_adapter` through its interface (Owner decision 2026-12-13; additive to the ARCH-PROPOSAL-008 slice). Owns no coordination responsibility. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
 | `adr` | EXECUTABLE | Application entry point. Depends only on the domain. | `src/main.cpp` |
 | test targets | EXECUTABLE | Shared contract + adapter-specific tests. | `tests/*` |
 
@@ -224,6 +225,51 @@ this recording: `adr_task_execution` is the initial Composition Root and the
 authorised wiring point (see the Task Management section and
 `task-management-component-boundary.md` §12).
 
+## Component boundary of `adr_executor_adapter`
+
+Established 2026-12-13 by explicit Project Owner decision: this recording
+documents an **already agreed** boundary — it does not reopen, redesign, or
+expand it. Grounding: Level 3 §6.3 lists executors among the deferred
+execution-infrastructure resources whose concrete decomposition is design
+work; the analytical capability matrix
+(`docs/adr-executor-capability-matrix-opencode.md` — analysis material for the
+Owner, not an approved architectural decision) and the OpenCode research/PoC
+evidence informed the semantics recorded in ADR-CONTRACT-006.
+
+| Property | Value |
+|---|---|
+| Component (target) | `adr_executor_adapter` — **STATIC; target not created** |
+| Namespace | `adr::executor` (the primary C++ type spelling is deferred to Level 4 / implementation within the recorded boundary) |
+| Responsibility | implementation of the replaceable ADR-facing Executor interface: accepts delegated engineering work, coordinates its execution in an execution environment, reports outcomes and evidence within authority constraints established by ADR |
+| Private dependency | the concrete OpenCode HTTP client/integration only (PRIVATE — adapter-internal, as `SQLite::SQLite3` is private to `adr_sqlite_repo`) |
+| Prohibited dependencies | `adr_task_management`, `adr_result_store`, `adr_provider_adapter` (Owner decision) |
+| Interface contract | ADR-CONTRACT-006 (`docs/contracts/ADR-contract-006.md`) — **Draft**, Tier 2 per Owner authorisation; classification confirmation is Owner authority (ADR-STD-001 §10.1) |
+
+Boundary properties (Owner decision, 2026-12-13):
+
+- **Task lifecycle remains owned by ADR** and is governed through Task Management
+  (ADR-CONTRACT-003); the Executor neither owns nor mutates Task state, and an
+  Executor report is input to ADR decision-making, not a transition instruction.
+- **ModelRunner remains an independent capability** (ADR-CONTRACT-004, unchanged):
+  the Executor has no mandatory dependency on it — the execution environment may
+  run its own model loop; ADR retains the option of direct ModelRunner use for
+  intellectual work that does not require delegation.
+- **`adr_task_execution` is the initial Composition Root and uses the Executor
+  through its interface** (additive to the ARCH-PROPOSAL-008 slice; the proposal's
+  scope and decisions are unchanged).
+- **The OpenCode integration is private** to the Executor implementation: the
+  ADR-facing contract exposes no OpenCode HTTP routes, session/message/job
+  identifiers, or internal runtime types. **No separate components** are created
+  for the OpenCode client, sessions, workspaces, permissions, or other internal
+  capabilities — they are adapter-internal implementation details.
+- The Executor makes execution results and evidence **available** to ADR; durable
+  ADR-side persistence of results remains the Result Store's responsibility
+  (ADR-CONTRACT-005), and result acceptance/QC remain with ADR/Owner
+  (Level 4 §3.8).
+
+No implementation is authorised by this recording; the target is not created and
+the contract is Draft.
+
 ## Dependency graph
 
 Dependency convention: every arrow points from the **dependent** (the target that links or requires) to the **dependency** (the target that is linked or required). Both symbols follow it: `▲` points from the lower target up to the one above it, and `──▶` points left to right.
@@ -236,6 +282,9 @@ adr_repo (InMemory)      adr_sqlite_repo    adr_task_management (adr::app::TaskM
                           ─▶ SQLite::SQLite3  (PRIVATE)
    ▲  PRIVATE  [by the Composition Root; assembly place established (OQ-1 resolved) — no such edge exists yet, target not created]
 (adr_task_execution — initial Composition Root; boundary recorded 2026-12-13, target not created; no build edge exists yet)
+(adr_executor_adapter — STATIC; boundary recorded 2026-12-13 (Owner decision), target not created; no build edge exists yet)
+   ─▶ concrete OpenCode HTTP client/integration  (PRIVATE — adapter-internal; no such edge exists yet)
+adr_task_execution ─▶ adr_executor_adapter  (PRIVATE — planned; the Composition Root uses the Executor through its interface, Owner decision 2026-12-13; target not created)
 
 adr_repo_tests         PRIVATE ─▶ adr_repo
 adr_sqlite_repo_tests  PRIVATE ─▶ adr_sqlite_repo, SQLite::SQLite3
@@ -262,6 +311,7 @@ Edge semantics (verified via `cmake --graphviz`):
 - `adr_task_management → adr_core`: **Public** — the public API returns `Task` by value and takes `TaskStatus`.
 - `adr_task_management → adr_repo_api`: **Private** — the final CMake expression of the internal dependency for the STATIC realization (OQ-12 resolved, D1). Task Management reads and writes Task state through the Repository; the dependency is internal and non-consumer-facing (ADR-CONTRACT-003 §2.4), and the public header forward-declares `TaskRepository` without exposing Repository headers. Verified with `cmake --graphviz` (probe P1, commit `9bf20f2`).
 - `adr_task_management_tests → adr_task_management` and `→ adr_repo`: **Private** — the contract test target depends only on what it directly uses.
+- Planned, **no edge exists yet** (targets not created; recorded for consistency with the `adr_executor_adapter` boundary section, to be verified with `cmake --graphviz` at target creation): `adr_task_execution → adr_executor_adapter` (**Private** — the Composition Root uses the Executor through its interface; Owner decision 2026-12-13) and `adr_executor_adapter → concrete OpenCode HTTP client/integration` (**Private** — adapter-internal, in the pattern of `adr_sqlite_repo → SQLite::SQLite3`).
 
 ## Invariants
 
@@ -273,6 +323,8 @@ Edge semantics (verified via `cmake --graphviz`):
 - `adr_task_management` does not depend on either concrete adapter; the adapters remain interchangeable.
 - Physical header layout remains unchanged. Headers are not moved.
 - No existing component depends on the Composition Root (`adr_task_execution`); it is an authorised wiring point, and its creation does not alter the `adr` executable invariant above.
+- `adr_executor_adapter` does not depend on `adr_task_management`, `adr_result_store`, or `adr_provider_adapter` (Owner decision 2026-12-13); the OpenCode integration — HTTP client, sessions, workspaces, permissions — is private to it, and no separate component exists for those internal capabilities.
+- The Executor adapter owns and mutates no Task lifecycle state: Task state changes remain governed exclusively through Task Management (ADR-CONTRACT-003) by the authority of the Orchestrator. The ADR-facing Executor semantics are fixed by ADR-CONTRACT-006 (Draft); OpenCode-specific routes, identifiers, and runtime types never cross that boundary.
 - Include-root configuration and include directives are intentionally changed under M1. Include paths now correspond to component boundaries.
 
 ## Related
@@ -285,4 +337,5 @@ Edge semantics (verified via `cmake --graphviz`):
 - First-agent execution boundary proposal: [first-agent-execution-boundary.md](first-agent-execution-boundary.md) (ARCH-PROPOSAL-008, approved 2026-12-13).
 - Task Management boundary establishment task: [task-management-boundary-establishment-task.md](task-management-boundary-establishment-task.md).
 - Task Management contract: [contracts/ADR-contract-003.md](../contracts/ADR-contract-003.md) (ADR-CONTRACT-003, `Owner Review`).
+- Executor interface contract: [contracts/ADR-contract-006.md](../contracts/ADR-contract-006.md) (ADR-CONTRACT-006, `Draft`).
 - Include-root refactor record: [include-root-m1-task.md](include-root-m1-task.md) (M1).
