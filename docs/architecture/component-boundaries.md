@@ -18,7 +18,7 @@ are established; the repository-layer content is unchanged.
 | `adr_repo` | STATIC | InMemory implementation of `TaskRepository`. | `src/repo/in_memory_task_repository.{hpp,cpp}` |
 | `adr_sqlite_repo` | STATIC | SQLite implementation of `TaskRepository` (PImpl; SQLite types stay private). | `src/repo/sqlite_task_repository.{hpp,cpp}` |
 | `adr_task_management` | STATIC | Controlled Task operations and lifecycle management (`adr::app::TaskManagement`): mediates permitted Task operations between consumers and the Domain and Repository; sole writer to the Repository on behalf of consumers (ADR-CONTRACT-003 §9). **Boundary decided 2026-12-10; implemented 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS).** | `src/app/task_management.{hpp,cpp}` |
-| `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider; response capture (`adr::provider::ModelProviderAdapter`). No Task awareness, no persistence. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
+| `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider; response capture (`adr::provider::ModelProviderAdapter`). No Task awareness, no persistence. **Boundary recorded 2026-12-13; implemented 2026-12-13 (commit `ca03eb3`; independent STRATA review PASS).** | `src/provider/model_provider_adapter.{hpp,cpp}` |
 | `adr_result_store` | STATIC | Durable persistence and retrieval of execution results and their association with the originating Task (`adr::result::ResultStore`). No Task state, no lifecycle control. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
 | `adr_executor_adapter` | STATIC | Implementation of the replaceable ADR-facing Executor interface (namespace `adr::executor`): accepts delegated engineering work, coordinates its execution in an execution environment, reports outcomes and evidence within ADR-established authority constraints. OpenCode HTTP integration is private to it. No Task lifecycle, no Result Store, no provider-adapter dependency. **Boundary recorded 2026-12-13 (Owner decision); target not created.** | *(not created)* |
 | `adr_task_execution` | EXECUTABLE | Initial Composition Root: assembles Task Management, the SQLite repository, the provider adapter, and the result store; drives the first-agent scenario. Additionally uses `adr_executor_adapter` through its interface (Owner decision 2026-12-13; additive to the ARCH-PROPOSAL-008 slice). Owns no coordination responsibility. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
@@ -193,12 +193,16 @@ Revision 6). Component names confirmed by the Owner (Q2 resolved):
 `adr_provider_adapter`, `adr_result_store`, `adr_task_execution`.
 
 As with `adr_task_management` at its establishment, a component may be
-recorded before its target exists: **all three targets are not created; no
-implementation is authorised.** The two interface contracts required by
-ADR-STD-001 §2/§6 (model-provider adapter; result store) were drafted on
-2026-12-13 under the Owner authorisation of D6 (limited to drafting):
-ADR-CONTRACT-004 and ADR-CONTRACT-005, both with status **Draft** at drafting, since advanced to **Approved** (Owner decisions, 2026-12-13);
-identifiers allocated per `docs/identifier-register.md`.
+recorded before its target exists. Current state: the `adr_provider_adapter`
+target **exists** — implemented 2026-12-13 (commit `ca03eb3`) under explicit
+Owner authorisation on the basis of Approved ADR-CONTRACT-004; independent
+STRATA review PASS. The `adr_result_store` and `adr_task_execution` targets
+are **not created; no implementation is authorised** for them. The two
+interface contracts required by ADR-STD-001 §2/§6 (model-provider adapter;
+result store) were drafted on 2026-12-13 under the Owner authorisation of D6
+(limited to drafting): ADR-CONTRACT-004 and ADR-CONTRACT-005, both with
+status **Draft** at drafting, since advanced to **Approved** (Owner decisions,
+2026-12-13); identifiers allocated per `docs/identifier-register.md`.
 
 | Component | Type | Identity | Dependencies (ARCH-PROPOSAL-008 §6) |
 |---|---|---|---|
@@ -219,6 +223,36 @@ Boundary properties (ARCH-PROPOSAL-008 §5–§6, approved):
   owns no coordination responsibility and implements no Orchestrator internals.
 - No existing component gains a dependency on any other; the `adr` executable
   invariant is untouched.
+
+**Implementation record — `adr_provider_adapter` (2026-12-13):** the component
+was implemented under explicit Owner authorisation on the basis of Approved
+ADR-CONTRACT-004; the authorisation covers this component only. Commit
+`ca03eb3`:
+
+- CMake target `adr_provider_adapter` (**STATIC**); public header
+  `src/provider/model_provider_adapter.hpp`; translation unit
+  `src/provider/model_provider_adapter.cpp`. Namespace `adr::provider`,
+  primary type `adr::provider::ModelProviderAdapter` — as recorded.
+- Dependencies: **PRIVATE** `CURL::libcurl` only — the concrete provider
+  client of the Owner-chosen provider (STRATA; ARCH-PROPOSAL-008 §13 Q1,
+  resolved by Owner 2026-12-13). No dependency on `adr_core`, the repository,
+  Task Management, or the result store. Verified with `cmake --graphviz` at
+  the committed state: the single edge `adr_provider_adapter → CURL::libcurl`
+  (PRIVATE).
+- The provider-specific transport details (endpoint form, response capture,
+  JSON extraction) are private to the translation unit (PImpl); the public
+  header exposes no transport or provider-specific types.
+- Test targets: `adr_provider_adapter_tests`
+  (`tests/provider_adapter_test.cpp` — contract tests driven by a
+  controlled/fake provider with scripted responses, per ADR-CONTRACT-004 §8)
+  and `adr_provider_live_tests` (`tests/provider_live_test.cpp` — live
+  integration check against local STRATA, enabled by `ADR_PROVIDER_LIVE_URL`,
+  skipped when unset), both registered with CTest.
+- Independent STRATA review: **PASS** (Owner acceptance, 2026-12-13; review
+  findings F-1/F-2 closed).
+- This recording does not extend the slice: `adr_result_store` and
+  `adr_task_execution` remain uncreated; no Composition Root exists; the
+  first-agent slice is **not** complete.
 
 The OQ-1 assembly-place condition (Task Management boundary) is resolved by
 this recording: `adr_task_execution` is the initial Composition Root and the
@@ -280,6 +314,8 @@ adr_repo_api  (INTERFACE: TaskRepository abstraction + error types)
    ▲  PUBLIC              ▲  PUBLIC         ▲  PRIVATE — final form for the STATIC realization (OQ-12 resolved, D1); graphviz-verified (P1)
 adr_repo (InMemory)      adr_sqlite_repo    adr_task_management (adr::app::TaskManagement — STATIC, implemented 2026-12-12)
                           ─▶ SQLite::SQLite3  (PRIVATE)
+adr_provider_adapter  (adr::provider::ModelProviderAdapter — STATIC, implemented 2026-12-13, commit ca03eb3)
+   ─▶ CURL::libcurl  (PRIVATE — the concrete provider client; graphviz-verified)
    ▲  PRIVATE  [by the Composition Root; assembly place established (OQ-1 resolved) — no such edge exists yet, target not created]
 (adr_task_execution — initial Composition Root; boundary recorded 2026-12-13, target not created; no build edge exists yet)
 (adr_executor_adapter — STATIC; boundary recorded 2026-12-13 (Owner decision), target not created; no build edge exists yet)
@@ -289,6 +325,8 @@ adr_task_execution ─▶ adr_executor_adapter  (PRIVATE — planned; the Compos
 adr_repo_tests         PRIVATE ─▶ adr_repo
 adr_sqlite_repo_tests  PRIVATE ─▶ adr_sqlite_repo, SQLite::SQLite3
 adr_task_management_tests  PRIVATE ─▶ adr_task_management, adr_repo
+adr_provider_adapter_tests  PRIVATE ─▶ adr_provider_adapter
+adr_provider_live_tests     PRIVATE ─▶ adr_provider_adapter
 adr (executable)       PRIVATE ─▶ adr_core
 adr_tests              PRIVATE ─▶ adr_core
 ```
@@ -311,6 +349,8 @@ Edge semantics (verified via `cmake --graphviz`):
 - `adr_task_management → adr_core`: **Public** — the public API returns `Task` by value and takes `TaskStatus`.
 - `adr_task_management → adr_repo_api`: **Private** — the final CMake expression of the internal dependency for the STATIC realization (OQ-12 resolved, D1). Task Management reads and writes Task state through the Repository; the dependency is internal and non-consumer-facing (ADR-CONTRACT-003 §2.4), and the public header forward-declares `TaskRepository` without exposing Repository headers. Verified with `cmake --graphviz` (probe P1, commit `9bf20f2`).
 - `adr_task_management_tests → adr_task_management` and `→ adr_repo`: **Private** — the contract test target depends only on what it directly uses.
+- `adr_provider_adapter → CURL::libcurl`: **Private** — the concrete provider client (STRATA, OpenAI-compatible HTTP API) is an adapter-internal detail, in the pattern of `adr_sqlite_repo → SQLite::SQLite3`; verified with `cmake --graphviz` at the committed state (commit `ca03eb3`). The adapter has no dependency on any ADR component.
+- `adr_provider_adapter_tests → adr_provider_adapter` and `adr_provider_live_tests → adr_provider_adapter`: **Private** — each test target depends only on what it directly uses.
 - Planned, **no edge exists yet** (targets not created; recorded for consistency with the `adr_executor_adapter` boundary section, to be verified with `cmake --graphviz` at target creation): `adr_task_execution → adr_executor_adapter` (**Private** — the Composition Root uses the Executor through its interface; Owner decision 2026-12-13) and `adr_executor_adapter → concrete OpenCode HTTP client/integration` (**Private** — adapter-internal, in the pattern of `adr_sqlite_repo → SQLite::SQLite3`).
 
 ## Invariants

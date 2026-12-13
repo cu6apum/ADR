@@ -45,10 +45,11 @@ Implemented capabilities:
 8. Shared repository contract tests and adapter-specific tests.
 9. CMake-based build and CTest integration.
 10. Controlled application-facing Task operations via `adr::app::TaskManagement` (ADR-CONTRACT-003; contract tests T1–T10).
+11. One synchronous submission to one configured external model provider via `adr::provider::ModelProviderAdapter` (ADR-CONTRACT-004; contract tests plus a gated live STRATA test).
 
 The current application executable is a domain demonstration; it does not wire Task Management — no Composition Root exists.
 
-**The repository layer and the application-level control boundary both exist: `adr_task_management` was implemented on 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS). No consumer-facing composition exists yet.**
+**The repository layer, the application-level control boundary, and the model-provider component all exist: `adr_task_management` was implemented on 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS) and `adr_provider_adapter` on 2026-12-13 (commit `ca03eb3`; independent STRATA review PASS). No consumer-facing composition exists yet.**
 
 ## 3. Source Structure
 
@@ -77,7 +78,14 @@ The current application executable is a domain demonstration; it does not wire T
 | `src/app/task_management.hpp` | Public interface of `adr::app::TaskManagement`: RT-1 result structs (`CreateResult`, `GetResult`, `TransitionResult`); forward-declares `TaskRepository` and does not expose Repository headers |
 | `src/app/task_management.cpp` | Implementation: validate-before-access ordering, Domain-delegated transitions, exactly one Repository write per successful operation |
 
-### 3.4 Tests
+### 3.4 Provider adapter
+
+| File | Responsibility |
+|---|---|
+| `src/provider/model_provider_adapter.hpp` | Public interface of `adr::provider::ModelProviderAdapter`: `ProviderConfig`, `ProviderRequest`, `SubmitResult` (RT-1 outcome struct); PImpl — no transport or provider-specific types exposed |
+| `src/provider/model_provider_adapter.cpp` | Implementation: private libcurl client for the configured provider (STRATA, OpenAI-compatible HTTP API); request assembly; targeted response/error text extraction; input and configuration validation |
+
+### 3.5 Tests
 
 | File | Responsibility |
 |---|---|
@@ -86,6 +94,8 @@ The current application executable is a domain demonstration; it does not wire T
 | `tests/in_memory_repository_test.cpp` | InMemory adapter tests |
 | `tests/sqlite_repository_test.cpp` | SQLite adapter tests |
 | `tests/task_management_test.cpp` | Task Management contract tests (T1–T10) plus an InMemory smoke test; uses a test-local counting/fault-injection repository double |
+| `tests/provider_adapter_test.cpp` | Provider adapter contract tests (ADR-CONTRACT-004 §8); controlled fake provider — a local HTTP server with scripted responses and a request counter |
+| `tests/provider_live_test.cpp` | Live integration check against local STRATA; enabled by `ADR_PROVIDER_LIVE_URL`, skipped (exit 0) when unset |
 
 ## 4. Domain Model
 
@@ -271,11 +281,14 @@ Current targets:
 | `adr_repo` | STATIC | InMemory repository |
 | `adr_sqlite_repo` | STATIC | SQLite repository |
 | `adr_task_management` | STATIC | Controlled Task operations (ADR-CONTRACT-003) |
+| `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider (ADR-CONTRACT-004) |
 | `adr` | EXECUTABLE | Current application entry point |
 | `adr_tests` | EXECUTABLE | Domain tests |
 | `adr_repo_tests` | EXECUTABLE | InMemory repository tests |
 | `adr_sqlite_repo_tests` | EXECUTABLE | SQLite repository tests |
 | `adr_task_management_tests` | EXECUTABLE | Task Management contract tests (CTest) |
+| `adr_provider_adapter_tests` | EXECUTABLE | Provider adapter contract tests (CTest) |
+| `adr_provider_live_tests` | EXECUTABLE | Live STRATA integration check (CTest; skipped when `ADR_PROVIDER_LIVE_URL` is unset) |
 
 Dependency relationships:
 
@@ -289,11 +302,15 @@ Dependency relationships:
 - `adr_sqlite_repo_tests` depends on `adr_sqlite_repo` and `SQLite::SQLite3`.
 - `adr_task_management` depends on `adr_core` (PUBLIC) and `adr_repo_api` (PRIVATE).
 - `adr_task_management_tests` depends on `adr_task_management` and `adr_repo` (both PRIVATE).
+- `adr_provider_adapter` depends on `CURL::libcurl` (PRIVATE) only — no dependency on `adr_core`, the repository, Task Management, or the result store; the public header exposes no transport types (PImpl).
+- `adr_provider_adapter_tests` and `adr_provider_live_tests` each depend on `adr_provider_adapter` (PRIVATE).
 - Neither repository adapter depends on the other.
 
 The `adr_repo_api` target owns the abstraction contract at the CMake architectural level. It is header-only and has no translation unit.
 
 **Note (updated 2026-12-12):** the component boundary for `adr_task_management` was decided and recorded (ARCH-PROPOSAL-007 option D; see `docs/architecture/component-boundaries.md`), and the target now **exists**: created under Owner authorisation on the basis of the approved STRATA decisions D1–D5, commit `9bf20f2`; independent STRATA verification PASS. Creation gates were satisfied: ADR-CONTRACT-003 §12.1 (2026-12-10) and ADR-STD-001 §6 (contract approved 2026-12-12). The table above reflects actual CMake targets only.
+
+**Note (updated 2026-12-13):** the `adr_provider_adapter` target now **exists**: created under explicit Owner authorisation on the basis of Approved ADR-CONTRACT-004, commit `ca03eb3`; independent STRATA review PASS. Creation gates were satisfied: ADR-STD-001 §6 (contract approved 2026-12-13) and the separate Owner implementation authorisation for this component. The table above reflects actual CMake targets only.
 
 ### 7.1 Include roots
 
@@ -311,6 +328,9 @@ Roots are distinguished below between those **directly declared** on the target 
 | `adr_sqlite_repo_tests` | none | `src/repo` and `src/core`, via `adr_sqlite_repo` → `adr_repo_api` |
 | `adr_task_management` | `src/app` | `src/core`, via `adr_core` (PUBLIC). The PRIVATE dependency on `adr_repo_api` does not propagate `src/repo` to consumers (demonstrated by probe P2, commit `9bf20f2`) |
 | `adr_task_management_tests` | none | `src/app` and `src/core`, via `adr_task_management`; `src/repo` and `src/core`, via `adr_repo` → `adr_repo_api` |
+| `adr_provider_adapter` | `src/provider` | none — no ADR dependencies; the PRIVATE `CURL::libcurl` dependency propagates no include root to consumers |
+| `adr_provider_adapter_tests` | none | `src/provider`, via `adr_provider_adapter` |
+| `adr_provider_live_tests` | none | `src/provider`, via `adr_provider_adapter` |
 
 `adr_repo_api` re-exports `src/core` through its INTERFACE dependency on `adr_core`, so its consumers receive both roots. The two adapters **share** `src/repo` with `adr_repo_api`; the root is not unique to either adapter. The abstraction header and both adapter headers therefore still sit in a single include root — consciously deferred isolation, not an achieved goal. See the residual limitation recorded in `docs/architecture/component-boundaries.md`.
 
@@ -393,6 +413,14 @@ These are historical verification records. They should not be interpreted as a f
 
 Independent STRATA verification of commit `9bf20f2`: **PASS** (Owner acceptance, 2026-12-12). Scope note: the Repository strong-guarantee properties (ADR-CONTRACT-001 §6.2/§6.3) are source-verified, not runtime fault-injected into a real adapter; the test double demonstrates Task Management's behaviour, not the adapter's preservation.
 
+### 9.7 Provider adapter tests
+
+`tests/provider_adapter_test.cpp` — contract test suite for ADR-CONTRACT-004 §8, registered as CTest target `adr_provider_adapter_tests`. Expectations are derived from the contract, not from the implementation. The controlled/fake provider is a test-local HTTP server with scripted responses and a request counter; coverage includes the three distinguishable outcomes (Succeeded / ProviderError / ProviderUnavailable), invalid-input rejection before any transport attempt (zero observed requests), exactly-one invocation attempt per call including after failure outcomes, byte-for-byte response capture (including JSON escape and unicode decoding), configuration validation at construction, the documented response-shape mappings, caller-context transport, and the Authorization header form (token present in the header only; no header when unconfigured).
+
+`tests/provider_live_test.cpp` — live integration check against local STRATA, registered as CTest target `adr_provider_live_tests`; enabled by `ADR_PROVIDER_LIVE_URL`, skipped (exit 0) when unset, so the default CTest run does not depend on an external service.
+
+Independent STRATA review of commit `ca03eb3`: **PASS** (Owner acceptance, 2026-12-13; review findings F-1/F-2 closed).
+
 ## 10. Implemented vs. Not Yet Implemented
 
 The following table is a factual snapshot, not a roadmap.
@@ -417,7 +445,7 @@ The following table is a factual snapshot, not a roadmap.
 | Result integration | Not implemented |
 | MCP integration | Not implemented |
 | A2A integration | Not implemented |
-| LLM provider integration | Not implemented |
+| LLM provider integration | Implemented as the `adr_provider_adapter` component (2026-12-13, commit `ca03eb3`; ADR-CONTRACT-004 Approved; contract tests plus a gated live STRATA test); not wired into any composition — no consumer-facing use exists yet |
 | Orchestrator agent | Not implemented |
 | Independent Quality Control execution | Not implemented |
 | Memory and Learning implementation | Not implemented |
@@ -488,4 +516,4 @@ It is not intended to replace source code, interface contracts, tests, or archit
 
 **Current implementation summary:**
 
-ADR currently has a working Task domain model, two repository adapters, and an application-level task-management control boundary (`adr_task_management`, commit `9bf20f2`). It does not yet have a consumer-facing composition: no Composition Root wires Task Management into an application surface. The next implementation increment is expected to establish that composition without bypassing or replacing the existing domain, repository and Task Management responsibilities.
+ADR currently has a working Task domain model, two repository adapters, an application-level task-management control boundary (`adr_task_management`, commit `9bf20f2`), and a model-provider component (`adr_provider_adapter`, commit `ca03eb3`; ADR-CONTRACT-004). It does not yet have a consumer-facing composition: no Composition Root wires Task Management or the provider adapter into an application surface. The next implementation increment is expected to establish that composition without bypassing or replacing the existing domain, repository and Task Management responsibilities.
