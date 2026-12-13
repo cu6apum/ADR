@@ -71,6 +71,22 @@ target_include_directories(adr_task_management PUBLIC
 target_link_libraries(adr_task_management PUBLIC adr_core PRIVATE adr_repo_api)
 target_compile_features(adr_task_management PUBLIC cxx_std_20)
 
+# Model Provider Adapter: граница ADR-CONTRACT-004 (Tier 2, Approved).
+# STATIC. Публичных зависимостей нет: ни домен (adr_core), ни репозиторий,
+# ни Task Management, ни Result Store (записанная граница: no dependency on
+# adr_core, repository, Task Management, result store). Транспорт конкретного
+# клиента провайдера (libcurl) — PRIVATE: публичный заголовок (PImpl) не
+# зависит от curl; паттерн SQLite::SQLite3, private to adr_sqlite_repo.
+find_package(CURL REQUIRED)
+add_library(adr_provider_adapter STATIC
+    src/provider/model_provider_adapter.cpp
+)
+target_include_directories(adr_provider_adapter PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/provider
+)
+target_link_libraries(adr_provider_adapter PRIVATE CURL::libcurl)
+target_compile_features(adr_provider_adapter PUBLIC cxx_std_20)
+
 add_executable(adr
     src/main.cpp
 )
@@ -108,4 +124,23 @@ if(BUILD_TESTING)
         adr_task_management adr_repo)
     target_compile_features(adr_task_management_tests PRIVATE cxx_std_20)
     add_test(NAME adr_task_management_test COMMAND adr_task_management_tests)
+
+    # Контрактные тесты Model Provider Adapter (ADR-CONTRACT-004 §8):
+    # controlled/fake provider — локальный сервер с заданными ответами.
+    add_executable(adr_provider_adapter_tests
+        tests/provider_adapter_test.cpp
+    )
+    target_link_libraries(adr_provider_adapter_tests PRIVATE adr_provider_adapter)
+    target_compile_features(adr_provider_adapter_tests PRIVATE cxx_std_20)
+    add_test(NAME adr_provider_adapter_test COMMAND adr_provider_adapter_tests)
+
+    # Живая интеграционная проверка против локального STRATA: включается
+    # переменной ADR_PROVIDER_LIVE_URL; без неё тест пропускается (exit 0),
+    # поэтому обычный прогон ctest не зависит от внешнего сервиса.
+    add_executable(adr_provider_live_tests
+        tests/provider_live_test.cpp
+    )
+    target_link_libraries(adr_provider_live_tests PRIVATE adr_provider_adapter)
+    target_compile_features(adr_provider_live_tests PRIVATE cxx_std_20)
+    add_test(NAME adr_provider_live_test COMMAND adr_provider_live_tests)
 endif()
