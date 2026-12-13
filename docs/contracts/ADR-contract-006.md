@@ -4,20 +4,20 @@
 **Document Version:** 0.1
 **Interface Contract Version:** 0.1
 **Interface:** `adr::executor` — the Executor interface of component `adr_executor_adapter` *(component identity recorded in the component inventory, 2026-12-13 — see §13; the primary C++ type spelling is deferred to Level 4 / implementation within the recorded boundary)*
-**Status:** Draft
-**Classification:** Tier 2 — Internal Component Interface *(per Owner authorisation of 2026-12-13; classification confirmation is Project Owner authority under ADR-STD-001 §10.1 — see §0)*
+**Status:** Review
+**Classification:** Tier 2 — Internal Component Interface *(maintained by Project Owner verdict, 2026-12-13 — see §0)*
 **Governing Standard:** ADR-STD-001 v1.0
 **Scope:** The boundary through which ADR delegates engineering work to a replaceable execution environment: acceptance of an identified assignment, coordination of its execution, reporting of outcomes and evidence, and operation within authority constraints established by ADR.
 
-> This contract specifies *what* the Executor boundary guarantees to its consumers. It does not change or extend ADR-CONTRACT-001 (Task Repository), ADR-CONTRACT-002 (Stored Object), ADR-CONTRACT-003 (Task Management), ADR-CONTRACT-004 (Model Provider Adapter), or ADR-CONTRACT-005 (Result Store); it does not fix the internal design of the Executor or of its concrete integration; and it does not expose any execution-environment HTTP API as an ADR contract. It was drafted under the Owner authorisation of 2026-12-13 (recording of the agreed `adr_executor_adapter` boundary; drafting of this contract); it is **not approved** and authorises no implementation (ADR-STD-001 §6).
+> This contract specifies *what* the Executor boundary guarantees to its consumers. It does not change or extend ADR-CONTRACT-001 (Task Repository), ADR-CONTRACT-002 (Stored Object), ADR-CONTRACT-003 (Task Management), ADR-CONTRACT-004 (Model Provider Adapter), or ADR-CONTRACT-005 (Result Store); it does not fix the internal design of the Executor or of its concrete integration; and it does not expose any execution-environment HTTP API as an ADR contract. It was drafted under the Owner authorisation of 2026-12-13 (recording of the agreed `adr_executor_adapter` boundary; drafting of this contract) and **advanced from `Draft` to `Review` by Project Owner decision (2026-12-13; verdict PASS)**; it remains **not approved** and authorises no implementation (ADR-STD-001 §6).
 
 ---
 
-## 0. Classification rationale (Tier 2 — per Owner authorisation; confirmation is Owner authority)
+## 0. Classification rationale (Tier 2 — maintained by Project Owner verdict, 2026-12-13)
 
 Per ADR-STD-001 §9, a **Tier 3** interface is one exposed *beyond its owning component* for use by authorized external components or integrations; a **Tier 2** interface is an internal component interface between a producer and its consumers *within* the architecture.
 
-This interface is consumed within the ADR architecture by the composition context (`adr_task_execution` uses the Executor through its interface — Owner decision, 2026-12-13) and by no external integrator at this stage. The Owner authorisation of 2026-12-13 directs this contract as **Tier 2**; formal classification confirmation is Project Owner authority under ADR-STD-001 §10.1 and is recorded when the lifecycle advances (§13.1). If the interface is ever exposed beyond the ADR process, it is reclassified to Tier 3 at that point. The specification depth below is proportionate to the criticalness, complexity, and blast radius of a delegated-execution boundary: a multi-state execution lifecycle with evidence availability, authority-enforcement claims, and an external execution environment — broader than a single-operation transport boundary (ADR-CONTRACT-004), narrower than a full Execution Management architecture (deferred, Level 3 §6.3) (ADR-STD-001 §9).
+This interface is consumed within the ADR architecture by the composition context (`adr_task_execution` uses the Executor through its interface — Owner decision, 2026-12-13) and by no external integrator at this stage. The Owner authorisation of 2026-12-13 directs this contract as **Tier 2**; the Project Owner verdict of 2026-12-13 (PASS on the corrective passes; instruction to advance to Review and maintain Tier 2) **maintains the classification** — an exercise of Project Owner authority under ADR-STD-001 §10.1 (§13.1). If the interface is ever exposed beyond the ADR process, it is reclassified to Tier 3 at that point. The specification depth below is proportionate to the criticalness, complexity, and blast radius of a delegated-execution boundary: a multi-state execution lifecycle with evidence availability, authority-enforcement claims, and an external execution environment — broader than a single-operation transport boundary (ADR-CONTRACT-004), narrower than a full Execution Management architecture (deferred, Level 3 §6.3) (ADR-STD-001 §9).
 
 ## 1. Purpose and terminology
 
@@ -54,7 +54,7 @@ The Executor is responsible for:
 - making execution results, reports, artifacts, and supporting evidence available to ADR (§3.3);
 - making execution progress observable during execution (§3.4);
 - accepting interruption requests and reporting their disposition, as an optional capability whose semantics are mandatory where supported (§3.5);
-- operating within the authority constraints established by ADR for the assignment, and not claiming that restrictions were applied unless it can establish that they are enforced (§6);
+- operating within the authority constraints established by ADR for the assignment: it refuses to start execution under a mandatory constraint whose applicability and enforcement it cannot establish (§6);
 - declaring which optional capabilities the concrete implementation supports, so the consumer knows what it may rely on (§3.8).
 
 ### 2.2 Boundary by ownership
@@ -85,17 +85,19 @@ The operations below are specified at the semantic level. The exact C++ spelling
 
 ### 3.1 Assignment acceptance: `submit(assignment) → Admission`
 
-One operation accepts one Execution Assignment. Synchronous admission; the admission call returns when the assignment is admitted or rejected — it does not wait for execution to complete (§3.2).
+One operation accepts one Execution Assignment. Synchronous admission; the admission call returns when the assignment is admitted or rejected — these are the only two outcomes the Executor can deliver, and they are specified below. It does not wait for execution to complete (§3.2). Where the admission outcome cannot be delivered at all, the caller classifies the situation as **indeterminate admission** (§3.1 below, §7.2): that classification is made by the caller from the absence of a response — it is not a third outcome returned by the Executor.
 
 **Assignment content.**
 - *Work description* — required. The engineering work to be performed, as caller-supplied text. Must be non-empty and not solely whitespace — the established ADR textual-validity convention (ADR-CONTRACT-001 §3.4; ADR-CONTRACT-003 §5.1).
 - *Materials and context* — optional. Caller-supplied materials the work is to be performed with (instructions, references, attachments as text or references thereto). ADR controls what is transferred; the Executor does not acquire ADR's internal context by itself.
-- *Authority constraints* — optional but semantically significant: the restrictions within which the work is to be performed (§6). A constraint the concrete adapter cannot establish as enforced must not be silently dropped: the outcome reports it as not established (§6.3).
+- *Authority constraints* — the assignment may supply none or several; **every constraint it supplies is mandatory** for the requested execution (§6.3) — this contract provides no way to designate a constraint as advisory or non-blocking. A supplied constraint whose applicability and enforcement the concrete adapter cannot establish causes refusal **before any execution starts** (§6.3) — it is never silently dropped, and execution never proceeds under a constraint the adapter cannot establish as applicable and enforced.
 - *Task correlation reference* — optional. An opaque caller-supplied string correlating the assignment with its originating ADR Task. The Executor does not interpret it, does not validate it against any Task, and performs no Task access (§9). ADR-side association of results with Tasks remains the Result Store's concern (ADR-CONTRACT-005 §3.1).
 
 **Admission.** On success, returns an **admission record**: an Executor-assigned **assignment reference** — a unique, opaque-to-caller correlation identity for the admitted assignment — and the admission state. Admission establishes that the assignment was **admitted** with that reference. Admission is **not** execution start and **not** completion (§1.2, §3.2).
 
-**Rejection.** An assignment that cannot be admitted (invalid content, environment refusing admission) is reported as a rejection outcome with the reason category (§7.2); no assignment reference is created for a rejected assignment.
+**Rejection.** An assignment that cannot be admitted (invalid content, environment refusing admission, or a mandatory authority constraint whose applicability and enforcement cannot be established — §6.3) is reported as a rejection outcome with the reason category (§7.2); no assignment reference is created for a rejected assignment, and **no execution starts**.
+
+**Admission indeterminate — a caller-side classification, not a delivered outcome.** Where the admission outcome cannot be delivered to the caller — for example a connection failure after the environment may have accepted the assignment — the Executor cannot return any outcome: no response exists to be returned. The caller then classifies the situation as **indeterminate admission**: no assignment reference was received, and neither acceptance nor rejection is established. This classification is the caller's reading of the absence of a response — it is not a successful response from the Executor, and the contract defines no delivered outcome for this situation. The absence of an admission response does not prove rejection or non-execution, and the caller must not interpret this situation as a confirmed failed submission (§7.2). The protection against re-launch stands: no deduplication protocol, idempotency key, or retry mechanism is introduced by this contract; a repeated `submit` carries no duplicate suppression (§8.3), and the assignment's true state, if any, remains uncorrelatable through this boundary (§3.2 correlation rule).
 
 ### 3.2 Execution status and outcome: `status(assignmentRef) → ExecutionState`
 
@@ -122,6 +124,7 @@ Returns the result report of one assignment. The contract keeps the following it
 - the **explanatory report or summary** — the environment's own account of what was done; it is material for ADR evaluation, not a conclusion about correctness;
 - **generated or modified artifacts** — the work products, as available materials (for example diffs and file changes);
 - **supporting evidence** — execution materials substantiating the outcome (for example tool results and execution transcripts), as available;
+- the **disposition of pending or incomplete work** — where applicable: `resumed`, `outstanding`, or `lost-as-far-as-known` (§8.4). This item is the carrier that lets a consumer distinguish **known loss** (`lost-as-far-as-known` — a reported known loss) from **unknown state** (ambiguous facts yielding `Indeterminate`, §3.2); the two must not be conflated;
 - the **fact of persistence** — whether these materials have been persisted, and where. The Executor's availability statement is not an ADR-side durability guarantee: durable persistence of results is ADR-CONTRACT-005 (§2.2).
 
 **Availability semantics.** Evidence is reported **as available**: the execution environment may not retain all materials indefinitely (event-payload retention and transcript availability are environment facts, verified to be non-guaranteed in the current concrete integration). **Absence of evidence does not establish absence of work**, and presence of evidence does not establish correctness. A `Completed` state with unavailable evidence is reported as such — the outcome stands on the §3.2 correlation facts, and the evidence gap is reported explicitly (ADR-STD-001 §8: intentionally unspecified retention behaviour is documented here, not left to interpretation).
@@ -130,7 +133,7 @@ Returns the result report of one assignment. The contract keeps the following it
 
 ### 3.4 Observation: `observe(assignmentRef) → progress` — core semantics
 
-While an assignment is executing, the Executor makes its progress observable (state changes, notable execution events). The event vocabulary, transport, and mechanics are **adapter-private** (§3.7); the contract fixes only that observation reflects the assignment's actual execution and that reported states obey §3.2. **No guaranteed long-term replay of historical events is provided**: observation covers the execution as it is retained by the environment; a consumer must not infer from a gap in observed events that no work occurred (verified: historical event payloads were not recoverable in the tested configuration of the current concrete integration).
+`observe` returns a **snapshot**: the best-known progress information available to the implementation for the assignment at call time — its current state per §3.2 and any progress materials the environment retains. It is not a subscription, stream, or blocking wait: the call completes when the snapshot is returned, and completion of the call carries no meaning about the assignment's progress or completion. The event vocabulary, transport, and mechanics are **adapter-private** (§3.7); the contract fixes only that the snapshot carries the best-known observable state and progress information available to the implementation at call time — it does not claim knowledge of the environment's actual state where corresponding data is absent — and that reported states obey §3.2, so the operation remains implementable by different Executor backends. **Absence of progress information in a snapshot is not an error and not a completion signal**: a consumer must not infer from missing or unchanged progress information that no work occurred or that the assignment concluded (§3.2). **No guaranteed long-term replay of historical events is provided**: observation covers the execution as it is retained by the environment; a consumer must not infer from a gap in observed events that no work occurred (verified: historical event payloads were not recoverable in the tested configuration of the current concrete integration — implementation-specific evidence, not universal interface semantics).
 
 ### 3.5 Interruption: `interrupt(assignmentRef) → InterruptionAck` — semantics mandatory where supported, capability optional
 
@@ -143,7 +146,7 @@ The following are private to the concrete adapter implementation and must not ap
 ### 3.7 Capability classification — core, optional, adapter-private
 
 - **Core semantics (mandatory for every implementation):** assignment acceptance with correlation identity (§3.1); outcome reporting distinguishing admitted / started / completed / indeterminate (§3.2); results and evidence availability with the separations of §3.3; progress observation during execution (§3.4); error and fact-limit semantics (§7); the authority-establishment rule (§6.3); no-silent-discard reporting (§8.4).
-- **Optional capabilities:** continuation and branching of execution contexts; internal delegation (child session contexts, subagent work); model and agent selection inside the environment; workspace and worktree operations beyond the assignment's workspace context (§5); background jobs and deferred delivery; active interruption (§3.5). The concrete implementation must **declare** which optional capabilities it supports, so the consumer knows what it may rely on (the declaration mechanism is adapter-internal; the obligation to declare is contractual). An optional capability that is not declared must not be assumed; a consumer must not infer support from silence.
+- **Optional capabilities:** continuation and branching of execution contexts; internal delegation (child session contexts, subagent work); model and agent selection inside the environment; workspace and worktree operations beyond the assignment's workspace context (§5); background jobs and deferred delivery; active interruption (§3.5); recovery or resumption of pending work after a crash or restart, declared together with its material limitations (§8.4). The concrete implementation must **declare** which optional capabilities it supports, so the consumer knows what it may rely on (the declaration mechanism is adapter-internal; the obligation to declare is contractual). For an optional capability whose behaviour carries limitations affecting consumer expectations — notably recovery/resumption — the declaration includes those material limitations. An optional capability that is not declared must not be assumed; a consumer must not infer support from silence.
 - **Adapter-private:** everything of §3.6.
 
 ### 3.8 Data ownership and lifetime
@@ -162,10 +165,11 @@ The following are private to the concrete adapter implementation and must not ap
 ### 4.2 Postconditions
 
 - `submit` success: an admission record with a unique assignment reference is returned; exactly one admission attempt was performed; admission alone started no execution work beyond what the environment's admission entails (§3.1).
-- `submit` rejection: no assignment reference was created; the reason category is reported (§7.2).
+- `submit` rejection: no assignment reference was created; the reason category is reported (§7.2); no execution started.
+- `submit` indeterminate admission: no assignment reference was delivered; neither acceptance nor rejection is established (§3.1, §7.2).
 - `status`: no state is modified; the reported state obeys the §3.2 correlation rule.
 - `result`: no state is modified; the report reflects the materials available at call time (§3.3).
-- `observe`: no state is modified; reported progress reflects actual execution (§3.4).
+- `observe`: no state is modified; the returned snapshot carries the best-known progress information available to the implementation at call time (§3.4).
 - `interrupt`: the request's disposition is reported; it is not a confirmed completion (§3.5).
 
 ### 4.3 Invariants
@@ -173,7 +177,7 @@ The following are private to the concrete adapter implementation and must not ap
 1. **No Task lifecycle mutation.** No operation reads, writes, or infers ADR Task state (§9).
 2. **Outcomes are never guessed.** Where the §3.2 correlation facts are absent or contradictory, the state is `Indeterminate` — never `Completed`, never `Failed`.
 3. **Admission is not completion.** A successful admission is never reported as execution start or completion (§3.1, §3.2).
-4. **Authority and isolation claims require establishment.** A restriction is reported as applied only if enforcement is established (§6.3); workspace isolation is claimed only if established (§5).
+4. **Fail-closed authority; establishment required for claims.** Execution starts only under mandatory authority constraints whose applicability and enforcement are established; a constraint that cannot be established causes refusal before any execution starts (§3.1, §6.3). A restriction is reported as applied only if enforcement is established; workspace isolation is claimed only if established (§5).
 5. **No silent discard.** Pending work and incomplete evidence are reported with their disposition; they are never silently discarded (§8.4).
 6. **No status conferred.** No outcome or report implies approval, acceptance, correctness, or Task completion (§3.3).
 7. **No ADR-side persistence.** The component persists no ADR result records (§8.1).
@@ -189,7 +193,7 @@ The following are private to the concrete adapter implementation and must not ap
 
 ### 6.1 ADR-established authority
 
-The Executor operates within authority constraints established by ADR (§3.1). These constraints are part of the assignment, not a property the Executor may relax on its own initiative. How a concrete adapter realises them internally is adapter-private (§3.7); what is contractual is the reporting obligation below.
+The Executor operates within authority constraints established by ADR (§3.1). These constraints are part of the assignment, not a property the Executor may relax on its own initiative. How a concrete adapter realises them internally is adapter-private (§3.7); what is contractual is the fail-closed obligation of §6.3.
 
 ### 6.2 Native permission mechanisms are not ADR authority
 
@@ -197,7 +201,7 @@ A concrete execution environment's native permission mechanism (rulesets, approv
 
 ### 6.3 The enforcement-establishment rule (binding)
 
-**If the concrete adapter cannot establish that the required restrictions are applied, it must not claim that the assignment was executed within those restrictions.** An outcome report states, per authority constraint, whether enforcement is established; a constraint whose enforcement is not established is reported as such — never silently dropped, never implied by the absence of a violation.
+**Fail closed.** **Mandatory** is defined here without further model: every authority constraint supplied with an assignment is mandatory for the requested execution — this contract provides no explicit way to designate a constraint as non-mandatory or advisory, and introduces none. If the concrete adapter cannot establish that a supplied constraint is applicable to the execution as it will actually run and is enforced, the Executor **must not start execution**: `submit` refuses the assignment before any execution starts, with an explicit rejection outcome identifying the constraint and the limitation (§3.1, §7.2). Execution never proceeds under a mandatory constraint whose enforcement is not established, and the limitation is never merely reported after the fact. For started executions, an outcome report states the **currently known** enforcement state per authority constraint: whether enforcement is established at reporting time. Initial establishment before start does not prove continuous compliance: if previously established enforcement is no longer confirmed, this must be explicitly reflected in the report. A constraint whose enforcement is not currently established — or no longer confirmed — is reported as such, never silently dropped, never implied by the absence of a violation. This contract does not claim that a restriction was observed continuously unless that continuous compliance is established. This contract designs no authorization matrix, permission subsystem, stop mechanism, or monitoring facility: the obligations are fail-closed refusal before start and reporting of the currently known enforcement state; their realisation is adapter-private and deferred to Level 4 / implementation (§13).
 
 **Verified evidence motivating this rule (current concrete integration, preserved as a recorded security finding):** a restriction expressed using the tool name `bash` did not match the environment's actual tool name `shell`; execution proceeded **without** the expected permission request. Correcting the tool name caused the permission request to appear. A silent ruleset-matching failure of this kind means a configured restriction can be inoperative while everything appears normal. The finding is cited as evidence from the OpenCode research/PoC; the rule of §6.3 is general and applies to any concrete adapter.
 
@@ -216,13 +220,14 @@ An invalid assignment (§4.1) is rejected **before any admission attempt**, repo
 Operational failures are reported as **outcomes of the operations** (§3), never as successful completion and never silently converted between categories (ADR-STD-001 §3.4):
 
 - `Unavailable` (status query, §3.2) — the execution environment could not be reached or the query failed. **Fact limits:** this outcome establishes that the query was attempted and no state was obtained. It does **not** establish whether the assignment is admitted, running, completed, or affected in any way; the assignment's true state may remain unknown.
-- Admission rejection (§3.1) — the environment refused admission; carries the reason category as reported by the environment, normalised to the contract's categories. No assignment reference is created.
+- Admission rejection (§3.1) — the environment refused admission, or a mandatory authority constraint could not be established as applicable and enforced (§6.3); carries the reason category, normalised to the contract's categories. No assignment reference is created and no execution started. An authority refusal is a **refusal before start**, not a failure of started work: no execution side effects occurred.
+- Admission indeterminate (§3.1) — **not an outcome returned by the Executor**: the admission outcome could not be delivered to the caller (for example a connection failure after the environment may have accepted the assignment), so no response exists to be returned; the caller classifies the situation as indeterminate admission. **Fact limits:** the classification establishes that no admission response was received. It does **not** establish rejection, non-execution, or a confirmed failed submission; acceptance may or may not have occurred, and the caller holds no assignment reference to correlate (§3.2). No deduplication, idempotency key, or retry mechanism is specified by this contract; a repeated `submit` carries no duplicate suppression (§8.3).
 - Evidence unavailability (§3.3) — a normal reported condition of `result`, not an error: the outcome stands on §3.2 facts, and the evidence gap is stated explicitly.
 - `UnknownAssignment` (§3.2) — a normal non-error outcome for a reference that was never admitted; not a failure category.
 
 ### 7.3 Category 3 — domain rule violations
 
-Not applicable: the component enforces no ADR domain rules; it coordinates execution and reports (§2.3). Authority-constraint enforcement reporting follows §6.3 — a constraint reported as "enforcement not established" is a reported fact, not a domain-rule violation of this component.
+Not applicable: the component enforces no ADR domain rules; it coordinates execution and reports (§2.3). Authority-constraint handling follows §6.3 — a mandatory constraint whose enforcement is not established causes refusal before execution starts (a reported outcome, §7.2), and for started executions a constraint reported as "enforcement not established" is a reported fact, not a domain-rule violation of this component.
 
 ### 7.4 Category 5 — unexpected programming errors
 
@@ -240,13 +245,18 @@ The Executor performs **no ADR-side persistent-state modification**: it persists
 
 ### 8.3 Idempotency — not promised; operation-specific retry semantics
 
-**No universal idempotency and no exactly-once execution is promised.** Retry semantics are **operation-specific** (verified in the current concrete integration: repeating some operations is safe with no state change and a different response shape; repeating others yields "not found"; a repeated submission with the same caller-supplied identity during execution did not spawn a second execution). This contract therefore specifies **no safe-replay guarantee for any operation**: a repeated operation may have a safe effect without returning the same response, and a consumer must not treat repetition as a transactional replay.
+**No universal idempotency and no exactly-once execution is promised.** Retry semantics are **operation-specific**, and the contract distinguishes the two operation classes:
+
+- **Read-only operations** (`status`, `result`, `observe`): repeating a call does not itself repeat any execution side effect — these operations modify no state (§4.2). The information returned may have changed between calls; **no identical-response guarantee is made across repeated reads**.
+- **State-changing operations** (`submit`, `interrupt`): no safe-replay guarantee and no duplicate-suppression guarantee is implied. A repeated call is a fresh attempt: a repeated `submit` carries no duplicate suppression — it may create a second assignment, including after an indeterminate admission outcome (§3.1); a repeated `interrupt` carries the same operation-specific uncertainty as any state-changing call.
+
+Implementation-specific evidence, not universal interface semantics (verified in the current concrete integration): repeating some operations was safe with no state change and a different response shape; repeating others yielded "not found"; a repeated submission with the same caller-supplied identity during execution did not spawn a second execution. A conforming Executor is not required to reproduce these behaviours; no operation of this contract may be treated as a transactional replay.
 
 ### 8.4 Recovery and interruption limits
 
-- **Recovery is at-least-once**: after a crash or restart of the execution environment, pending work may be resumed, and **external side effects may occur before a crash and may be repeated during recovery**. No exactly-once claim is made.
+- **Recovery is not guaranteed by this contract.** An implementation may support recovery or resumption of pending work after a crash or restart; its recovery capabilities and limitations must be explicit (declared per §3.7). Where recovery or resumption can repeat external side effects — effects that occurred before the crash may be repeated during recovery — this possibility must be reported. **No exactly-once guarantee is implied.** Implementation-specific evidence, not universal interface semantics: the researched OpenCode integration recovers at-least-once (pending work may be resumed; external side effects may repeat — capability matrix §5.3); a conforming Executor is not required to share that behaviour, but where it recovers, the reporting obligation above applies.
 - **Interruption is not necessarily equivalent to failure or cancellation** (§3.5): an interrupted assignment may have partial effects, and its post-interruption state follows §3.2.
-- **Pending work and incomplete evidence must not be silently discarded**: an implementation reports the disposition of pending or incomplete work (resumed, outstanding, lost-as-far-as-known) through the §3.2/§3.3 outcomes; silent discard is prohibited (invariant 5, §4.3).
+- **Pending work and incomplete evidence must not be silently discarded**: an implementation reports the disposition of pending or incomplete work (resumed, outstanding, lost-as-far-as-known) through the ResultReport — an explicit item of §3.3; outcome certainty remains governed by §3.2 (a known loss is reported as `lost-as-far-as-known`; an unknown state is `Indeterminate` — the two are distinguishable); silent discard is prohibited (invariant 5, §4.3).
 - **No guaranteed recovery from any failure is promised**: where facts are ambiguous after a failure, the outcome is `Indeterminate` (§3.2).
 
 ### 8.5 Ordering guarantees
@@ -286,9 +296,10 @@ The same contract-test suite should be executable against any implementation of 
 - **Idle-is-not-complete test:** an environment idle state without substantiated terminal facts yields a non-terminal or `Indeterminate` state (§3.2).
 - **Unknown-reference test:** a reference that was never admitted yields the normal `UnknownAssignment` outcome — not an error, not `Indeterminate` (§3.2).
 - **Evidence-availability tests:** a `Completed` outcome with unavailable evidence reports the gap explicitly; absence of evidence is never reported as absence of work (§3.3).
-- **Authority-establishment test:** where the fake environment cannot establish enforcement of a supplied constraint, the outcome reports the constraint as not established (§6.3) — including the silent-mismatch scenario shape (a restriction keyed to a name the environment does not use must not be reported as enforced).
+- **Fail-closed authority test:** where a mandatory supplied constraint cannot be established as applicable and enforced, `submit` refuses the assignment before any execution starts (§3.1, §6.3) — explicit refusal outcome, no execution side effects; including the silent-mismatch scenario shape (a restriction keyed to a name the environment does not use must cause refusal, never proceed-then-report); for a started execution, the report reflects the currently known enforcement state, including loss of a prior confirmation (§6.3).
+- **Admission-indeterminate test:** when the admission response cannot be delivered (controlled connection failure after possible acceptance), the observable outcome is indeterminate admission — never a confirmed rejection, never a confirmed failed submission, and no assignment reference is delivered (§3.1, §7.2).
 - **No-sandbox / no-isolation-claim test:** no outcome claims workspace isolation or sandbox protection unless established (§5, §6.4).
-- **No-silent-discard test:** pending or incomplete work after interruption or failure is reported with its disposition (§8.4).
+- **No-silent-discard test:** pending or incomplete work after interruption or failure is reported with its disposition as an explicit ResultReport item (§3.3, §8.4); a known loss (`lost-as-far-as-known`) is distinguishable from an unknown state (`Indeterminate`).
 - **Interruption-disposition test:** an interruption acknowledgement is never observed as confirmed completion; post-interruption state follows §3.2 (§3.5).
 - **Task-independence test:** no operation reads, writes, or infers Task state; the Task correlation reference is returned uninterpreted (§9).
 - **Optional-capability declaration test:** an implementation that does not support an optional capability declares so; a request to it is reported as not supported, never silently absorbed (§3.5, §3.7).
@@ -321,8 +332,8 @@ What is **deferred to Level 4 / implementation** is the internal structure of th
 
 ### 13.1 Lifecycle precondition
 
-The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. The contract carries status **Draft**. Advancement to `Review` and then `Approved`, the Tier 2 classification confirmation, and any implementation require explicit Project Owner decisions under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
+The component boundary is **established and recorded** (2026-12-13); the precondition pattern of ADR-CONTRACT-003 §12.1 is therefore already satisfied for this contract. Lifecycle: advanced from `Draft` to `Review` by Project Owner decision (2026-12-13; final verdict PASS — administrative advancement, not approval), with the Tier 2 classification maintained by the same decision. Advancement to `Approved` and any implementation require separate explicit Project Owner decisions under ADR-STD-001 §6 and §10.1. Implementation MUST NOT begin against this unapproved contract (ADR-STD-001 §6).
 
 ---
 
-*Draft — authored under the Owner authorisation of 2026-12-13 (recording of the agreed `adr_executor_adapter` component boundary in the protected component inventory; drafting of this contract). Informed by the capability matrix prepared for Owner analysis (`docs/adr-executor-capability-matrix-opencode.md` — analysis material, not an approved decision) and the OpenCode research/PoC evidence of 2026-12-07/08. The contract is **not approved**; it authorises no implementation (ADR-STD-001 §6), and the author (an automated agent) did not and cannot self-approve it or confirm its classification (ADR-STD-001 §10.1). Lifecycle: Draft (2026-12-13); document and interface contract versions 0.1.*
+*Review — Project Owner decision (2026-12-13; ADR-STD-001 §6). Authored under the Owner authorisation of 2026-12-13 (recording of the agreed `adr_executor_adapter` component boundary in the protected component inventory; drafting of this contract); informed by the capability matrix prepared for Owner analysis (`docs/adr-executor-capability-matrix-opencode.md` — analysis material, not an approved decision) and the OpenCode research/PoC evidence of 2026-12-07/08. Two corrective passes were applied under Owner review (five findings, then two precision defects); the final verdict is PASS (2026-12-13), with the instruction to advance to Review, maintain Tier 2 and versions 0.1, and not begin implementation before Owner approval. The contract is **not approved**; it authorises no implementation (ADR-STD-001 §6), and the author (an automated agent) did not and cannot self-approve this contract (ADR-STD-001 §10.1). Lifecycle: Draft (2026-12-13) → Review (2026-12-13, Project Owner verdict PASS; contract content unchanged thereafter); document and interface contract versions unchanged at 0.1.*
