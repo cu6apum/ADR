@@ -197,7 +197,7 @@ recorded before its target exists: **all three targets are not created; no
 implementation is authorised.** The two interface contracts required by
 ADR-STD-001 §2/§6 (model-provider adapter; result store) were drafted on
 2026-12-13 under the Owner authorisation of D6 (limited to drafting):
-ADR-CONTRACT-004 and ADR-CONTRACT-005, both with status **Draft**;
+ADR-CONTRACT-004 and ADR-CONTRACT-005, both with status **Draft** at drafting, since advanced to **Approved** (Owner decisions, 2026-12-13);
 identifiers allocated per `docs/identifier-register.md`.
 
 | Component | Type | Identity | Dependencies (ARCH-PROPOSAL-008 §6) |
@@ -243,7 +243,7 @@ evidence informed the semantics recorded in ADR-CONTRACT-006.
 | Responsibility | implementation of the replaceable ADR-facing Executor interface: accepts delegated engineering work, coordinates its execution in an execution environment, reports outcomes and evidence within authority constraints established by ADR |
 | Private dependency | the concrete OpenCode HTTP client/integration only (PRIVATE — adapter-internal, as `SQLite::SQLite3` is private to `adr_sqlite_repo`) |
 | Prohibited dependencies | `adr_task_management`, `adr_result_store`, `adr_provider_adapter` (Owner decision) |
-| Interface contract | ADR-CONTRACT-006 (`docs/contracts/ADR-contract-006.md`) — **Draft**, Tier 2 per Owner authorisation; classification confirmation is Owner authority (ADR-STD-001 §10.1) |
+| Interface contract | ADR-CONTRACT-006 (`docs/contracts/ADR-contract-006.md`) — **Review** (advanced from Draft by Project Owner verdict, 2026-12-13); Tier 2 maintained by the same Owner verdict (ADR-STD-001 §10.1) |
 
 Boundary properties (Owner decision, 2026-12-13):
 
@@ -268,7 +268,7 @@ Boundary properties (Owner decision, 2026-12-13):
   (Level 4 §3.8).
 
 No implementation is authorised by this recording; the target is not created and
-the contract is Draft.
+the contract carries status **Review** (not approved).
 
 ## Dependency graph
 
@@ -324,7 +324,7 @@ Edge semantics (verified via `cmake --graphviz`):
 - Physical header layout remains unchanged. Headers are not moved.
 - No existing component depends on the Composition Root (`adr_task_execution`); it is an authorised wiring point, and its creation does not alter the `adr` executable invariant above.
 - `adr_executor_adapter` does not depend on `adr_task_management`, `adr_result_store`, or `adr_provider_adapter` (Owner decision 2026-12-13); the OpenCode integration — HTTP client, sessions, workspaces, permissions — is private to it, and no separate component exists for those internal capabilities.
-- The Executor adapter owns and mutates no Task lifecycle state: Task state changes remain governed exclusively through Task Management (ADR-CONTRACT-003) by the authority of the Orchestrator. The ADR-facing Executor semantics are fixed by ADR-CONTRACT-006 (Draft); OpenCode-specific routes, identifiers, and runtime types never cross that boundary.
+- The Executor adapter owns and mutates no Task lifecycle state: Task state changes remain governed exclusively through Task Management (ADR-CONTRACT-003) by the authority of the Orchestrator. The ADR-facing Executor semantics are fixed by ADR-CONTRACT-006 (Review); OpenCode-specific routes, identifiers, and runtime types never cross that boundary.
 - Include-root configuration and include directives are intentionally changed under M1. Include paths now correspond to component boundaries.
 
 ## Related
@@ -337,5 +337,5 @@ Edge semantics (verified via `cmake --graphviz`):
 - First-agent execution boundary proposal: [first-agent-execution-boundary.md](first-agent-execution-boundary.md) (ARCH-PROPOSAL-008, approved 2026-12-13).
 - Task Management boundary establishment task: [task-management-boundary-establishment-task.md](task-management-boundary-establishment-task.md).
 - Task Management contract: [contracts/ADR-contract-003.md](../contracts/ADR-contract-003.md) (ADR-CONTRACT-003, `Owner Review`).
-- Executor interface contract: [contracts/ADR-contract-006.md](../contracts/ADR-contract-006.md) (ADR-CONTRACT-006, `Draft`).
+- Executor interface contract: [contracts/ADR-contract-006.md](../contracts/ADR-contract-006.md) (ADR-CONTRACT-006, `Review`).
 - Include-root refactor record: [include-root-m1-task.md](include-root-m1-task.md) (M1).
