@@ -87,6 +87,22 @@ target_include_directories(adr_provider_adapter PUBLIC
 target_link_libraries(adr_provider_adapter PRIVATE CURL::libcurl)
 target_compile_features(adr_provider_adapter PUBLIC cxx_std_20)
 
+# Result Store: граница ADR-CONTRACT-005 (Tier 2, Approved).
+# STATIC. Публичных зависимостей нет: ни домен (adr_core), ни репозиторий,
+# ни Task Management, ни provider adapter (записанная граница: no dependency
+# on adr_core, repository, Task Management, provider adapter). Конкретный
+# механизм хранения (SQLite) — PRIVATE: публичный заголовок (PImpl) не
+# зависит от SQLite; паттерн SQLite::SQLite3, private to adr_sqlite_repo.
+# Пакет SQLite3 найден выше (find_package для adr_sqlite_repo).
+add_library(adr_result_store STATIC
+    src/result/result_store.cpp
+)
+target_include_directories(adr_result_store PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/result
+)
+target_link_libraries(adr_result_store PRIVATE SQLite::SQLite3)
+target_compile_features(adr_result_store PUBLIC cxx_std_20)
+
 add_executable(adr
     src/main.cpp
 )
@@ -143,4 +159,17 @@ if(BUILD_TESTING)
     target_link_libraries(adr_provider_live_tests PRIVATE adr_provider_adapter)
     target_compile_features(adr_provider_live_tests PRIVATE cxx_std_20)
     add_test(NAME adr_provider_live_test COMMAND adr_provider_live_tests)
+
+    # Контрактные тесты Result Store (ADR-CONTRACT-005 §10): инъекция
+    # триггера отказов записи на стороне теста (цель напрямую линкует
+    # SQLite::SQLite3 — тестовая инфраструктура, не API компонента);
+    # controlled clock через внутренний test seam (дизайн §4.4); restart
+    # durability через настоящую границу процесса (§9.3).
+    add_executable(adr_result_store_tests
+        tests/result_store_test.cpp
+    )
+    target_link_libraries(adr_result_store_tests PRIVATE
+        adr_result_store SQLite::SQLite3)
+    target_compile_features(adr_result_store_tests PRIVATE cxx_std_20)
+    add_test(NAME adr_result_store_test COMMAND adr_result_store_tests)
 endif()
