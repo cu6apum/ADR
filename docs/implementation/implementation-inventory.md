@@ -46,10 +46,11 @@ Implemented capabilities:
 9. CMake-based build and CTest integration.
 10. Controlled application-facing Task operations via `adr::app::TaskManagement` (ADR-CONTRACT-003; contract tests T1–T10).
 11. One synchronous submission to one configured external model provider via `adr::provider::ModelProviderAdapter` (ADR-CONTRACT-004; contract tests plus a gated live STRATA test).
+12. Durable persistence and retrieval of execution results with association to the originating Task via `adr::result::ResultStore` (ADR-CONTRACT-005; contract tests).
 
 The current application executable is a domain demonstration; it does not wire Task Management — no Composition Root exists.
 
-**The repository layer, the application-level control boundary, and the model-provider component all exist: `adr_task_management` was implemented on 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS) and `adr_provider_adapter` on 2026-12-13 (commit `ca03eb3`; independent STRATA review PASS). No consumer-facing composition exists yet.**
+**The repository layer, the application-level control boundary, the model-provider component, and the result store all exist: `adr_task_management` was implemented on 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS), `adr_provider_adapter` on 2026-12-13 (commit `ca03eb3`; independent STRATA review PASS), and `adr_result_store` on 2026-12-13 (commit `67249cf`; independent STRATA review not yet performed). No consumer-facing composition exists yet.**
 
 ## 3. Source Structure
 
@@ -85,7 +86,15 @@ The current application executable is a domain demonstration; it does not wire T
 | `src/provider/model_provider_adapter.hpp` | Public interface of `adr::provider::ModelProviderAdapter`: `ProviderConfig`, `ProviderRequest`, `SubmitResult` (RT-1 outcome struct); PImpl — no transport or provider-specific types exposed |
 | `src/provider/model_provider_adapter.cpp` | Implementation: private libcurl client for the configured provider (STRATA, OpenAI-compatible HTTP API); request assembly; targeted response/error text extraction; input and configuration validation |
 
-### 3.5 Tests
+### 3.5 Result Store
+
+| File | Responsibility |
+|---|---|
+| `src/result/result_store.hpp` | Public interface of `adr::result::ResultStore`: `Outcome`, `ResultReference`, `ResultInput`, `StoredResult`, `ReferenceLookup` (controlled construction), `ResultStoreError`; PImpl — no storage-mechanism types exposed |
+| `src/result/result_store.cpp` | Implementation: SQLite persistence mechanics (private), validate-before-SQL ordering, canonical reference parsing, schema initialisation and validation |
+| `src/result/result_store_test_support.hpp` | Internal test seam (controlled-clock factory); not part of the public boundary — included only by test targets |
+
+### 3.6 Tests
 
 | File | Responsibility |
 |---|---|
@@ -96,6 +105,7 @@ The current application executable is a domain demonstration; it does not wire T
 | `tests/task_management_test.cpp` | Task Management contract tests (T1–T10) plus an InMemory smoke test; uses a test-local counting/fault-injection repository double |
 | `tests/provider_adapter_test.cpp` | Provider adapter contract tests (ADR-CONTRACT-004 §8); controlled fake provider — a local HTTP server with scripted responses and a request counter |
 | `tests/provider_live_test.cpp` | Live integration check against local STRATA; enabled by `ADR_PROVIDER_LIVE_URL`, skipped (exit 0) when unset |
+| `tests/result_store_test.cpp` | Result Store contract tests (ADR-CONTRACT-005 §10); controlled clock via the internal test seam, trigger-injected write failure and raw-SQL schema preparation via direct SQLite linkage, restart durability across a real process boundary |
 
 ## 4. Domain Model
 
@@ -282,6 +292,7 @@ Current targets:
 | `adr_sqlite_repo` | STATIC | SQLite repository |
 | `adr_task_management` | STATIC | Controlled Task operations (ADR-CONTRACT-003) |
 | `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider (ADR-CONTRACT-004) |
+| `adr_result_store` | STATIC | Durable persistence and retrieval of execution results (ADR-CONTRACT-005) |
 | `adr` | EXECUTABLE | Current application entry point |
 | `adr_tests` | EXECUTABLE | Domain tests |
 | `adr_repo_tests` | EXECUTABLE | InMemory repository tests |
@@ -289,6 +300,7 @@ Current targets:
 | `adr_task_management_tests` | EXECUTABLE | Task Management contract tests (CTest) |
 | `adr_provider_adapter_tests` | EXECUTABLE | Provider adapter contract tests (CTest) |
 | `adr_provider_live_tests` | EXECUTABLE | Live STRATA integration check (CTest; skipped when `ADR_PROVIDER_LIVE_URL` is unset) |
+| `adr_result_store_tests` | EXECUTABLE | Result Store contract tests (CTest) |
 
 Dependency relationships:
 
@@ -304,6 +316,8 @@ Dependency relationships:
 - `adr_task_management_tests` depends on `adr_task_management` and `adr_repo` (both PRIVATE).
 - `adr_provider_adapter` depends on `CURL::libcurl` (PRIVATE) only — no dependency on `adr_core`, the repository, Task Management, or the result store; the public header exposes no transport types (PImpl).
 - `adr_provider_adapter_tests` and `adr_provider_live_tests` each depend on `adr_provider_adapter` (PRIVATE).
+- `adr_result_store` depends on `SQLite::SQLite3` (PRIVATE) only — no dependency on `adr_core`, the repository, Task Management, or the provider adapter; the public header exposes no storage-mechanism types (PImpl). Verified with `cmake --graphviz` at the committed state: the single edge `adr_result_store → SQLite::SQLite3`; no existing component gained a Result Store dependency.
+- `adr_result_store_tests` depends on `adr_result_store` and `SQLite::SQLite3` (both PRIVATE; the direct SQLite linkage is test infrastructure for raw-SQL schema preparation and trigger injection, not component API).
 - Neither repository adapter depends on the other.
 
 The `adr_repo_api` target owns the abstraction contract at the CMake architectural level. It is header-only and has no translation unit.
@@ -311,6 +325,8 @@ The `adr_repo_api` target owns the abstraction contract at the CMake architectur
 **Note (updated 2026-12-12):** the component boundary for `adr_task_management` was decided and recorded (ARCH-PROPOSAL-007 option D; see `docs/architecture/component-boundaries.md`), and the target now **exists**: created under Owner authorisation on the basis of the approved STRATA decisions D1–D5, commit `9bf20f2`; independent STRATA verification PASS. Creation gates were satisfied: ADR-CONTRACT-003 §12.1 (2026-12-10) and ADR-STD-001 §6 (contract approved 2026-12-12). The table above reflects actual CMake targets only.
 
 **Note (updated 2026-12-13):** the `adr_provider_adapter` target now **exists**: created under explicit Owner authorisation on the basis of Approved ADR-CONTRACT-004, commit `ca03eb3`; independent STRATA review PASS. Creation gates were satisfied: ADR-STD-001 §6 (contract approved 2026-12-13) and the separate Owner implementation authorisation for this component. The table above reflects actual CMake targets only.
+
+**Note (updated 2026-12-13):** the `adr_result_store` target now **exists**: created under explicit Owner authorisation on the basis of Approved ADR-CONTRACT-005 and the committed Level 4 detailed design (Revision 3); commit `67249cf`. Creation gates were satisfied: ADR-STD-001 §6 (contract approved 2026-12-13) and the separate Owner implementation authorisation for this component. The table above reflects actual CMake targets only.
 
 ### 7.1 Include roots
 
@@ -331,6 +347,8 @@ Roots are distinguished below between those **directly declared** on the target 
 | `adr_provider_adapter` | `src/provider` | none — no ADR dependencies; the PRIVATE `CURL::libcurl` dependency propagates no include root to consumers |
 | `adr_provider_adapter_tests` | none | `src/provider`, via `adr_provider_adapter` |
 | `adr_provider_live_tests` | none | `src/provider`, via `adr_provider_adapter` |
+| `adr_result_store` | `src/result` | none — no ADR dependencies; the PRIVATE `SQLite::SQLite3` dependency propagates no include root to consumers |
+| `adr_result_store_tests` | none | `src/result`, via `adr_result_store` |
 
 `adr_repo_api` re-exports `src/core` through its INTERFACE dependency on `adr_core`, so its consumers receive both roots. The two adapters **share** `src/repo` with `adr_repo_api`; the root is not unique to either adapter. The abstraction header and both adapter headers therefore still sit in a single include root — consciously deferred isolation, not an achieved goal. See the residual limitation recorded in `docs/architecture/component-boundaries.md`.
 
@@ -421,6 +439,12 @@ Independent STRATA verification of commit `9bf20f2`: **PASS** (Owner acceptance,
 
 Independent STRATA review of commit `ca03eb3`: **PASS** (Owner acceptance, 2026-12-13; review findings F-1/F-2 closed).
 
+### 9.8 Result Store tests
+
+`tests/result_store_test.cpp` — contract test suite for ADR-CONTRACT-005 §10, registered as CTest target `adr_result_store_tests`. Expectations are derived from the contract and the committed Level 4 design (Revision 3), not from the implementation. Coverage includes: the three operations (`store`, `getByTaskId`, `getByReference`); Reading A strict kind↔text validation at `store` (Succeeded requires text; ProviderUnavailable requires absent text; ProviderError permits both) with rejection before any persistence attempt; Task id validation before any SQL for `store` and `getByTaskId`; explicit Outcome values (0/1/2) round-tripping through storage; canonical positive decimal reference parsing (non-canonical and overflowing references yield NotFound as a normal outcome); multiple results per Task with no UNIQUE constraint on task_id; owned copies at retrieval; construction and open failures (empty/whitespace path → `std::invalid_argument`; unopenable or non-database file → `ResultStoreError`); schema validation on open of an existing database (version, columns, primary key, index conformance per design §5.7); controlled-clock timestamps via the internal test seam (fixed and stepping clocks, no public clock configuration); trigger-injected write failure (`SQLITE_CONSTRAINT`) reported as `ResultStoreError` with no partial record and clean retry after trigger removal; and restart durability across a real process boundary (fork/exec: the child stores, the parent retrieves). The suite links `SQLite::SQLite3` directly for raw-SQL test infrastructure (schema preparation, trigger injection) — test infrastructure, not component API.
+
+Verification at the committed state (2026-12-13): full out-of-tree configure and build; CTest 7/7 passed including `adr_result_store_test` (47 assertions); mixed-language check hard=0 on all new files. Independent STRATA review: **not yet performed**.
+
 ## 10. Implemented vs. Not Yet Implemented
 
 The following table is a factual snapshot, not a roadmap.
@@ -442,7 +466,7 @@ The following table is a factual snapshot, not a roadmap.
 | Execution coordination | Not implemented |
 | Task dependency management | Not implemented |
 | Parallel execution | Not implemented |
-| Result integration | Not implemented |
+| Result integration | Implemented as the `adr_result_store` component (2026-12-13, commit `67249cf`; ADR-CONTRACT-005 Approved); not wired into any composition — no consumer-facing use exists yet |
 | MCP integration | Not implemented |
 | A2A integration | Not implemented |
 | LLM provider integration | Implemented as the `adr_provider_adapter` component (2026-12-13, commit `ca03eb3`; ADR-CONTRACT-004 Approved; contract tests plus a gated live STRATA test); not wired into any composition — no consumer-facing use exists yet |

@@ -19,7 +19,7 @@ are established; the repository-layer content is unchanged.
 | `adr_sqlite_repo` | STATIC | SQLite implementation of `TaskRepository` (PImpl; SQLite types stay private). | `src/repo/sqlite_task_repository.{hpp,cpp}` |
 | `adr_task_management` | STATIC | Controlled Task operations and lifecycle management (`adr::app::TaskManagement`): mediates permitted Task operations between consumers and the Domain and Repository; sole writer to the Repository on behalf of consumers (ADR-CONTRACT-003 §9). **Boundary decided 2026-12-10; implemented 2026-12-12 (commit `9bf20f2`; independent STRATA verification PASS).** | `src/app/task_management.{hpp,cpp}` |
 | `adr_provider_adapter` | STATIC | One synchronous submission to one configured external model provider; response capture (`adr::provider::ModelProviderAdapter`). No Task awareness, no persistence. **Boundary recorded 2026-12-13; implemented 2026-12-13 (commit `ca03eb3`; independent STRATA review PASS).** | `src/provider/model_provider_adapter.{hpp,cpp}` |
-| `adr_result_store` | STATIC | Durable persistence and retrieval of execution results and their association with the originating Task (`adr::result::ResultStore`). No Task state, no lifecycle control. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
+| `adr_result_store` | STATIC | Durable persistence and retrieval of execution results and their association with the originating Task (`adr::result::ResultStore`). No Task state, no lifecycle control. **Boundary recorded 2026-12-13; implemented 2026-12-13 (commit `67249cf`).** | `src/result/result_store.{hpp,cpp}` |
 | `adr_executor_adapter` | STATIC | Implementation of the replaceable ADR-facing Executor interface (namespace `adr::executor`): accepts delegated engineering work, coordinates its execution in an execution environment, reports outcomes and evidence within ADR-established authority constraints. OpenCode HTTP integration is private to it. No Task lifecycle, no Result Store, no provider-adapter dependency. **Boundary recorded 2026-12-13 (Owner decision); target not created.** | *(not created)* |
 | `adr_task_execution` | EXECUTABLE | Initial Composition Root: assembles Task Management, the SQLite repository, the provider adapter, and the result store; drives the first-agent scenario. Additionally uses `adr_executor_adapter` through its interface (Owner decision 2026-12-13; additive to the ARCH-PROPOSAL-008 slice). Owns no coordination responsibility. **Boundary recorded 2026-12-13; target not created.** | *(not created)* |
 | `adr` | EXECUTABLE | Application entry point. Depends only on the domain. | `src/main.cpp` |
@@ -196,8 +196,10 @@ As with `adr_task_management` at its establishment, a component may be
 recorded before its target exists. Current state: the `adr_provider_adapter`
 target **exists** — implemented 2026-12-13 (commit `ca03eb3`) under explicit
 Owner authorisation on the basis of Approved ADR-CONTRACT-004; independent
-STRATA review PASS. The `adr_result_store` and `adr_task_execution` targets
-are **not created; no implementation is authorised** for them. The two
+STRATA review PASS. The `adr_result_store` target **exists** — implemented
+2026-12-13 under explicit Owner authorisation on the basis of Approved
+ADR-CONTRACT-005; commit `67249cf` (see the implementation record below). The
+`adr_task_execution` target is **not created; no implementation is authorised** for it. The two
 interface contracts required by ADR-STD-001 §2/§6 (model-provider adapter;
 result store) were drafted on 2026-12-13 under the Owner authorisation of D6
 (limited to drafting): ADR-CONTRACT-004 and ADR-CONTRACT-005, both with
@@ -253,6 +255,44 @@ ADR-CONTRACT-004; the authorisation covers this component only. Commit
 - This recording does not extend the slice: `adr_result_store` and
   `adr_task_execution` remain uncreated; no Composition Root exists; the
   first-agent slice is **not** complete.
+
+**Implementation record — `adr_result_store` (2026-12-13):** the
+component was implemented under explicit Owner authorisation on the basis of
+Approved ADR-CONTRACT-005 and the committed Level 4 detailed design
+(`result-store-detailed-design.md`, Revision 3); the authorisation covers this
+component only. Commit `67249cf` (Owner commit authorisation, 2026-12-13).
+
+- CMake target `adr_result_store` (**STATIC**); public header
+  `src/result/result_store.hpp`; translation unit
+  `src/result/result_store.cpp`. Namespace `adr::result`, primary type
+  `adr::result::ResultStore` — as recorded. Internal test-seam header
+  `src/result/result_store_test_support.hpp` (controlled-clock factory) is not
+  part of the public boundary.
+- Dependencies: **PRIVATE** `SQLite::SQLite3` only — concrete storage
+  mechanism (Owner-confirmed; STRATA; ARCH-PROPOSAL-008 §6). No dependency on
+  `adr_core`, the repository, Task Management, or the provider adapter.
+  Verified with `cmake --graphviz` at the committed state: the single edge
+  `adr_result_store → SQLite::SQLite3` (PRIVATE); the only incoming edge is
+  from `adr_result_store_tests`; no existing component gained a Result Store
+  dependency.
+- Storage mechanism details (SQLite schema, statement handling) are private to
+  the translation unit (PImpl); the public header exposes no SQLite types.
+  `ResultStoreError` is a component-local error type; the Repository's
+  `StorageError` is not reused (ADR-CONTRACT-005 §5.2).
+- Test target: `adr_result_store_tests` (`tests/result_store_test.cpp` —
+  contract tests per ADR-CONTRACT-005 §10: three operations, Reading A
+  kind↔text validation, canonical reference parsing, controlled-clock
+  timestamps, trigger-injected write failure, real process-boundary restart),
+  registered with CTest; links `adr_result_store` and `SQLite::SQLite3`
+  (test infrastructure for raw-SQL schema preparation and trigger injection,
+  not component API).
+- Verification at the committed state: full out-of-tree configure/build;
+  CTest 7/7 passed including `adr_result_store_test` (47 assertions);
+  mixed-language check hard=0 on all new files. Independent STRATA review:
+  **not yet performed**.
+- This recording does not extend the slice further: `adr_task_execution`
+  remains uncreated; no Composition Root exists; the first-agent slice is
+  **not** complete.
 
 The OQ-1 assembly-place condition (Task Management boundary) is resolved by
 this recording: `adr_task_execution` is the initial Composition Root and the
